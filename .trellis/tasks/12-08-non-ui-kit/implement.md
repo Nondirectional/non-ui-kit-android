@@ -50,7 +50,7 @@
 
 ## 3. 子任务清单
 
-### ☐ 1. 工程脚手架 + SDK + spec 骨架
+### ☑ 1. 工程脚手架 + SDK + spec 骨架 　✅ 2026-12-08 完成（commit 0593c61..5823536）
 - **入口**：父 design §1.1 / §1.2；PRD D2 / D4 / D5 / D6 / D9。
 - **产出**：
   - Git init（`.gitignore` 含 `local.properties` / `.gradle` / `build/` / `*.iml`）；`settings.gradle.kts` 含 5 模块；`gradle/libs.versions.toml`（版本基线按 design §1.1 表）；Gradle wrapper（8.1x）。
@@ -62,6 +62,7 @@
 - **验证**：`./gradlew build publishToMavenLocal` 全绿；`./gradlew :non-ui:testDebugUnitTest` 冒烟通过。
 - **回滚点**：整个工程是新建目录，回滚 = 删文件；无存量代码风险。
 - **风险**：① Android SDK 安装约 1-2 GB，可能需镜像；② Robolectric 首次下载 `android-all-instrumented-36` 约 100 MB+；③ AGP 8.10 + Gradle 版本匹配（AGP 8.10 需 Gradle ≥ 8.11.1）。
+- **实际偏差**：① **Compose BOM 2026.12.00 → 2026.06.01**（m3 1.5.0 → 1.4.0）：2026.12.00 全部 Compose artifact 在 `aar-metadata` 要求 AGP ≥ 9.1，AGP 8.x 硬错误（`checkDebugAarMetadata` 实证）；research §A 漏查此项，已加勘误；design §1.1 / §7 / §8 已同步。净影响：`BasicAlertDialog` / `ExposedDropdownMenuBox` 退回 `@ExperimentalMaterial3Api`（组件内 `@OptIn`），`TextFieldState` 在 foundation 1.11.4 已 stable——不改架构。② AGP 用 8.13.0 + Gradle 8.14.3（非 PRD 表的 8.10 线，在允许范围内）。③ 库模块依赖用 `api` 而非 `implementation`（reviewer 修正：公开签名暴露 tokens / Compose 类型）。④ Worker 首跑被 acp-delegate 空闲看门狗（5 min 无工具调用）误杀于 SDK 下载等待——**后续子任务派发时必须要求长任务后台 + 轮询**（已写进 spec `android/testing.md`）。⑤ spec 正文：quality-guidelines / kotlin-style / testing 三文件已由本子任务回填脚手架期契约（BOM/AGP 耦合、KGP 2.4 compilerOptions、ui-test-manifest、Robolectric JDK 21），剩余待 00-bootstrap。
 
 ### ☐ 2. 令牌系统 + NonTheme
 - **入口**：design §2.1 / §2.2；D8c。

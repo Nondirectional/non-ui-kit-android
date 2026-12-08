@@ -93,15 +93,15 @@
 
 ## Acceptance Criteria
 
-- [ ] **AC1** `./gradlew build` 全绿（含 5 模块 `assemble` + `non-ui-tokens:test` + `non-ui:testDebugUnitTest`）。
-- [ ] **AC2** `./gradlew ktlintCheck detekt` 零告警。
-- [ ] **AC3** `./gradlew :non-ui:testDebugUnitTest` 中 `RobolectricSmokeTest` 通过（SDK 36 + JDK 21 验证点）。
-- [ ] **AC4** `./gradlew publishToMavenLocal` 成功；`~/.m2/repository/com/non/ui/{non-ui-tokens,non-ui-icons,non-ui,non-ui-markdown}/0.1.0/` 各有 `.pom` + `.jar`/`.aar` + `-sources.jar`。
-- [ ] **AC5** `./gradlew :sample-app:assembleDebug` 成功，产出 `sample-app/build/outputs/apk/debug/sample-app-debug.apk`。
-- [ ] **AC6** `grep -r "isCoreLibraryDesugaringEnabled" --include=*.kts .` 为空；`grep -r "minSdk" --include=*.kts .` 全部为 26。
-- [ ] **AC7** `.trellis/spec/{backend,frontend}/` 不存在；`.trellis/spec/{android,tokens,components,markdown}/index.md` 存在且含 Pre-Development Checklist + Quality Check 两节；`00-bootstrap-guidelines/prd.md` 指向新结构。
-- [ ] **AC8** `git status` 干净（已 init + 首次 commit 由主会话完成）；`.gitignore` 含 `local.properties`。
-- [ ] **AC9** worker 回报里列出：实际使用的 AGP / Gradle / Kotlin / Robolectric 版本、Android SDK 安装路径、`publishToMavenLocal` 产物清单、构建耗时。
+- [x] **AC1** `./gradlew build` 全绿（含 5 模块 `assemble` + `non-ui-tokens:test` + `non-ui:testDebugUnitTest`）。
+- [x] **AC2** `./gradlew ktlintCheck detekt` 零告警。
+- [x] **AC3** `./gradlew :non-ui:testDebugUnitTest` 中 `RobolectricSmokeTest` 通过（SDK 36 + JDK 21 验证点）。
+- [x] **AC4** `./gradlew publishToMavenLocal` 成功；`~/.m2/repository/com/non/ui/{non-ui-tokens,non-ui-icons,non-ui,non-ui-markdown}/0.1.0/` 各有 `.pom` + `.jar`/`.aar` + `-sources.jar`。
+- [x] **AC5** `./gradlew :sample-app:assembleDebug` 成功，产出 `sample-app/build/outputs/apk/debug/sample-app-debug.apk`。
+- [x] **AC6** `grep -r "isCoreLibraryDesugaringEnabled" --include=*.kts .` 为空；`grep -r "minSdk" --include=*.kts .` 全部为 26。
+- [x] **AC7** `.trellis/spec/{backend,frontend}/` 不存在；`.trellis/spec/{android,tokens,components,markdown}/index.md` 存在且含 Pre-Development Checklist + Quality Check 两节；`00-bootstrap-guidelines/prd.md` 指向新结构。
+- [x] **AC8** `git status` 干净（已 init + 首次 commit 由主会话完成）；`.gitignore` 含 `local.properties`。
+- [x] **AC9** worker 回报里列出：实际使用的 AGP / Gradle / Kotlin / Robolectric 版本、Android SDK 安装路径、`publishToMavenLocal` 产物清单、构建耗时。
 
 ## Out of Scope
 
