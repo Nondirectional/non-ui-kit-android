@@ -51,6 +51,7 @@ dependencies {
 
     // PRD R2 测试依赖清单：JUnit4（Robolectric runner）+ Robolectric + Compose 测试 + androidx.test
     testImplementation(libs.junit)
+    testImplementation(libs.kotlin.test) // kotlin.test.assertEquals 支持 Float 绝对误差 + message
     testImplementation(libs.robolectric)
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.core)
