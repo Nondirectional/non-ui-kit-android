@@ -4,7 +4,7 @@
 
 ## Pre-Development Checklist
 
-- [tokens/token-naming.md](token-naming.md) — 22 色命名 / 明暗成对 / `NonColor` ULong 打包 / 颜色字面量禁令（待子任务 2 回填）
+- [tokens/token-naming.md](token-naming.md) — **`NonColor` 位布局与 `argb()` 工厂 Gotcha / 22 色命名表 / 颜色字面量禁令 / toM3**（子任务 2 已回填）
 - 父任务 `design.md` §2.1（结构）/ §2.2（主题双轨）— 实现时对照
 - 蓝本 `../non-ui-kit-react/src/tokens.css:26-75` — 取值的唯一来源
 
@@ -21,4 +21,4 @@
 ./gradlew publishToMavenLocal     # ~/.m2/.../non-ui-tokens/0.1.0/ 产出 jar + sources + pom + module
 ```
 
-token-naming.md 正文待子任务 2 回填。
+守卫测试的具体断言见 `android/testing.md`「守卫测试」节。

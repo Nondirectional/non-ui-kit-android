@@ -51,8 +51,27 @@ Robolectric 需要读资源；每个 Android 库模块都配。
 ./gradlew build                            # 含 testDebug + testRelease
 ```
 
-## 守卫测试（待子任务 2 落地）
+## 守卫测试（子任务 2 落地 3 条，纯 JVM，`non-ui-tokens/src/test/kotlin/com/non/ui/tokens/`）
 
-design §5.3 的五条（颜色字面量禁令 / 零暗色分支 / 禁 MaterialTheme.colorScheme / llms 双向锁 / 样式表完整性）由子任务 2 建在 `non-ui-tokens` 与 `non-ui` 的纯 JVM 测试里。本节待回填具体文件名与断言。
+共用扫描器 `SourceGuard.kt`；扫描根 `guardedRoots` = `../non-ui` / `../non-ui-icons` / `../non-ui-markdown` 三模块的 `src/main/kotlin`。
+
+| 测试 | 守什么 | 白名单（按相对路径） |
+|---|---|---|
+| `ColorLiteralGuardTest` | Compose `Color(0x…)` / `Color(1f,…)` / `Color(red=…)` / `Color.White` 等常量 / `android.graphics.Color.*` | tokens 模块内只允许 `NonLightColors.kt` / `NonDarkColors.kt` |
+| `DarkBranchGuardTest` | `isSystemInDarkTheme` / `NonThemeMode.(Dark\|Light)` / `NonDarkColors()` / `NonLightColors()` | 只允许 `com/non/ui/theme/NonTheme.kt` |
+| `MaterialThemeGuardTest` | `MaterialTheme.colorScheme` / `LocalColorScheme.current` | 无（`MaterialTheme(colorScheme = …)` 构造式不命中） |
+
+**规则**：
+- 每条守卫**必须**含「故意违规 → 红」自证用例（临时目录写违规 `.kt`，断言扫出来），防守卫空转。
+- 找不到扫描根时**默认 fail**（`check(...)` 抛异常），只有 `-Dnon.ui.guard.skip=true` 才降级为跳过——守卫静默跳过等于没有守卫。
+- 新增组件后跑 `./gradlew :non-ui-tokens:test`，红了先看是哪个文件哪一行。
+
+剩余两条（llms 双向锁 / 样式表完整性 `XxxStyles.resolve` 全组合 ∈ NonColors）由子任务 6 / 16 落地。
+
+## Compose 测试规则写法
+
+统一用 `androidx.compose.ui.test.junit4.v2.createComposeRule()`（不要混用 `junit4.createComposeRule`）；`@RunWith(RobolectricTestRunner::class)` + `@Config(sdk = [36])`。
+读 `LocalNonColors` 缺 Provider 的异常断言用 `org.junit.Assert.assertThrows(IllegalStateException)` 包 `setContent`。
+Float 绝对误差断言用 `kotlin.test.assertEquals(expected, actual, 1e-6f, message)`（`non-ui` 已加 `kotlin-test` test 依赖）。
 
 正文其余部分待 00-bootstrap-guidelines 回填。
