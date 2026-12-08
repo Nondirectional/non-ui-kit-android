@@ -13,4 +13,6 @@ java {
 dependencies {
     // 令牌一致性测试用 kotlin.test（design §5.1 纯 JVM 层）
     testImplementation(libs.kotlin.test)
+    // 字段名锁用 NonColors::class.memberProperties；kotlin-reflect 不在 stdlib 里，需测试期显式声明。
+    testImplementation(kotlin("reflect"))
 }
