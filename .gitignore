@@ -1,0 +1,17 @@
+# Gradle
+.gradle/
+build/
+*/build/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+
+# Android SDK 本地路径（每台机器不同，禁止入库）
+local.properties
+
+# Kotlin
+.kotlin/
+
+# 系统
+.DS_Store

@@ -1,0 +1,48 @@
+# 集中管理所有依赖版本（PRD R2 版本基线表，严格按表，不要自行升降）。
+# 用法：build.gradle.kts 里 `implementation(libs.compose.bom)` 之类的别名访问。
+[versions]
+# --- 基座 ---
+kotlin = "2.4.10"
+agp = "8.13.0"
+# --- AndroidX / Compose ---
+# PRD 原定 2026.12.00（ui 1.13.1 / m3 1.5.0），实测新 Compose 线（ui 1.12+/m3 1.5+）硬性要求
+# AGP ≥ 9.1 且 compileSdk ≥ 37（AAR metadata 检查），与 PRD 的 AGP 8.13 / compileSdk 36 冲突。
+# 2026.06.01 是 AGP 8.x 兼容的最新 BOM（ui 1.11.4 / m3 1.4.0，实测要求 AGP ≥ 8.6 / compileSdk ≥ 35）。
+composeBom = "2026.06.01"
+# BOM 不管理 androidx.activity，需显式钉版；1.13.0 为 2026-06 线兼容版（AAR metadata 兼容 AGP 8.13）
+activityCompose = "1.13.0"
+# --- 测试 ---
+junit = "4.13.2"
+robolectric = "4.18.1"
+androidxTestCore = "1.7.0"
+# --- 静态检查 ---
+ktlint = "15.0.0"
+detekt = "1.23.8"
+
+[libraries]
+# Compose BOM：只对齐版本号，不引 jar；模块里 `implementation(platform(libs.compose.bom))`
+compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+compose-ui = { group = "androidx.compose.ui", name = "ui" }
+compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+# Compose 测试（版本随 BOM）
+compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+# AndroidX
+activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-test-core = { group = "androidx.test", name = "core", version.ref = "androidxTestCore" }
+# 测试
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test", version.ref = "kotlin" }
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+# Compose 编译器插件：Kotlin 2.0 起编译器随 Kotlin 同版本发布，无需单独 composeCompilerVersion
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+android-application = { id = "com.android.application", version.ref = "agp" }
+ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
