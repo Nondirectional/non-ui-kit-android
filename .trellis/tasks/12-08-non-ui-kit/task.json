@@ -20,7 +20,10 @@
   "subtasks": [],
   "children": [
     "12-08-01-scaffold",
-    "12-08-02-tokens"
+    "12-08-02-tokens",
+    "12-08-03-icons",
+    "12-08-04-internal-shared",
+    "12-08-05-pure-functions"
   ],
   "parent": null,
   "relatedFiles": [],

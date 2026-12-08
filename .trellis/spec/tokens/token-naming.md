@@ -55,7 +55,9 @@
 
 ## 颜色字面量禁令（守卫 `ColorLiteralGuardTest`）
 
-**全仓只允许两个文件写颜色字面量**：`non-ui-tokens/.../NonLightColors.kt` / `NonDarkColors.kt`。
+**组件与 internal 代码只允许两个文件写颜色字面量**：`non-ui-tokens/.../NonLightColors.kt` / `NonDarkColors.kt`。
+
+**例外（子任务 3 起）**：`non-ui-icons/src/main/kotlin/com/non/ui/icons/` 整目录豁免颜色守卫——ImageVector 构建期需要具体 Brush，`Color.Black` 只是占位（35 个图标 stroke 占位 / IconMore·IconStop 蓝本实心形态用 fill 占位），真实颜色由渲染层 `Icon(imageVector, tint = …)` 覆盖。暗色守卫 / M3 守卫**不豁免** icons。白名单按相对路径前缀对三个扫描根全局生效——不要在 non-ui / non-ui-markdown 里建 `com/non/ui/icons/` 子目录，否则会被静默豁免。
 
 守卫正则（`non-ui-tokens/src/test/.../SourceGuard.kt`）命中以下任一即红：
 - `Color(0x…)` / `Color(1f, 0.5f, 0f)` / `Color(red = …)`——Compose 的三种字面量写法

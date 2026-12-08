@@ -73,15 +73,16 @@
 - **回滚点**：独立模块 + `theme/` 包，可整体删除。
 - **实际偏差**：① PRD 的 ULong 是 32 位 ARGB，Compose `Color(ULong)` 要高 32 位——`NonColor.argb()` 工厂 `shl 32`（worker 发现，design §2.1 已同步，主会话补硬锁测试）。② 守卫扩到三模块 + 正则补 Float/命名参数/android.graphics.Color + 白名单按路径 + 找不到根目录默认 fail（reviewer 发现 PRD 缺口）。③ `.editorconfig` `ktlint_official` + `@Composable` 命名豁免（ktlint + detekt）——后续组件不用逐个 `@Suppress`。④ reviewer 核实 44/44 色值精确、`Color(value)` 字节码级同构、`toM3` 36 槽位逐项一致、`argb` 重载无 Int→ULong 歧义。⑤ 未采纳：dark 下 `surfaceContainerLowest/Highest` 层级倒置（判断题，兜底轨可接受）。
 
-### ☐ 3. 图标 37 个
+### ☑ 3. 图标 　✅ 2026-12-08 完成 37 个
 - **入口**：design §4.8。
 - **依赖**：2（取 `LocalContentColor` tint）。
 - **产出**：`non-ui-icons/Icon*.kt` × 37（蓝本 `icons.tsx` 的 SVG `d` 字符串原样进 `addPathNodes()`，stroke 1.4f / Round / viewport 16）+ `Icons.kt` 聚合 `NonIcons`。
 - **测试**：① `NonIcons.size == 37`；② 每个 `ImageVector` `viewportWidth == 16f` 且根 path `strokeLineWidth == 1.4f`；③ 名称集合 == 蓝本 `llms.txt:79` 名单。
 - **llms**：`icons/Icons.kt` 一条。
 - **回滚点**：独立模块。
+- **实际偏差**：① rect/circle 24 节点几何等价转 path（reviewer 全量复算）；② IconMore/IconStop 主会话裁决改回蓝本实心形态（worker 按 PRD 硬契约描边化了）；③ IconDownload 蓝本 d 本就越界（bug-for-bug 保留）；④ 实参名 pathData；⑤ detekt PropertyNaming 未触发零豁免。
 
-### ☐ 4. 公共件（internal）
+### ☑ 4. 公共件 　✅ 2026-12-08 完成（internal）
 - **入口**：design §3.3；`high-difficulty-components.md` §11.3。
 - **依赖**：2。
 - **产出**：`non-ui/internal/`：`NonPopup`（Popup / ModalBottomSheet 按 `LocalWindowWidthSizeClass` 分支；外部点击 / Back 关闭；容器 token 化）、`NonPickerTrigger`、`SearchableList`（`filterByQuery` + 键盘导航 + 高亮钳制 + `bringIntoView`）、`Labels.kt`（merge 模式）。
@@ -89,13 +90,15 @@
 - **llms**：`internal/` **不登记**（对应蓝本 `select-search.tsx` 不进 barrel）；在 llms 引言「规约」节提一句。
 - **回滚点**：`internal/` 包。
 
-### ☐ 5. 纯函数：DateUtils / DiffLines / ChatStreamReducer
+### ☑ 5. 纯函数：DateUtils / DiffLines / ChatStreamReducer
 - **入口**：design §4.9 / §4.5；`high-difficulty-components.md` §1（date 12 函数签名）/ §5（diff）/ §10（reducer）。
 - **依赖**：1（只需工程）。
 - **产出**：`non-ui/utils/DateUtils.kt`（`java.time`）、`utils/DiffLines.kt`、`chat/ChatStreamReducer.kt` + `ChatStreamModels.kt`。
 - **测试**：蓝本 `date.test.ts`（32）/ `diff.test.ts`（6）/ `streamReducer.test.ts`（20）**逐条平移**为 Kotlin JVM 测试；diff 必须含「del 在 add 前」用例。
 - **llms**：3 条。
 - **回滚点**：3 个文件。
+- **实际偏差**：① PRD R3 签名草案错（flushDue 实为 (map, conversationIds)、finalize 实为 (state, event)），取蓝本；② daysInMonth 越界月蓝本 undefined ≠ Kotlin 0 兜底（未定义行为，KDoc 注明）；③ MonthCell 补位格非 null；④ DiffLineType 枚举名与蓝本字面量映射；⑤ jsDateTime 复刻 JS Date 0-99 年映射（蓝本真实依赖）+ 越界进位，双端实测一致；⑥ 导出实为 15 声明。
+- **实际偏差**：① **禁用项导航语义改对齐蓝本**（count 含禁用、高亮可停禁用项、调用方自查 disabled——PRD 写「跳过禁用」是错的，Select.test.tsx:225 锁定蓝本行为，子任务 9 受益）；② LocalWindowWidthSizeClass 在 1.4.0 不存在（AAR 解包实证）→ BoxWithConstraints(<600dp)，window-size-class 依赖零使用已删；③ LabelsZh.kt 文件名 + UPPER_SNAKE 常量；④ 弱测试修复 + 3 条新语义测试（SearchableListTest 13 条）；⑤ checkmark/物理 Enter/sheet 阴影留给子任务 9。
 - **可并行**：与 2 / 3 / 4 无代码依赖，可并行派发。
 
 ### ☐ 6. 基础展示 12 件

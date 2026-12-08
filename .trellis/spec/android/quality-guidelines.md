@@ -62,6 +62,14 @@ implementation(libs.compose.ui.tooling.preview)   // 只在 preview 用，不暴
 **为什么**：公开 `@Composable` 签名含 `NonColors` / `ImageVector` / `Color` / `Modifier`，用 `implementation` 消费方编译失败。
 **规则**：出现在公开 API 签名里的类型 → `api`；只在实现内部用的 → `implementation`。
 
+### Gotcha：版本目录 alias 不能含保留字
+
+`libs.versions.toml` 的 alias 含 `class`（如 `compose-material3-window-size-class`）时，Gradle 8.x 生成 type-safe accessor 直接编译失败。别名去掉保留字（`compose-material3-window-size`），artifact 坐标在条目里写全（`name = "material3-window-size-class"`）。
+
+### 已知问题：ktlint 15.0.0 对 AGP 模块测试源集 NO-SOURCE
+
+`:non-ui:ktlintTestDebugSourceSetCheck` 报 `NO-SOURCE`——AGP 模块的**测试源实际未被 ktlint 扫描**（空真覆盖；主源集正常，`non-ui-tokens` 纯 JVM 模块也正常）。含义：不要相信「ktlintCheck 绿 = 测试文件干净」；测试文件风格靠评审把关。升级 ktlint 插件时复查此问题是否修复。
+
 ## 本机环境
 
 - Android SDK：`~/Android/Sdk`（`ANDROID_HOME` 已入 `~/.bashrc`）；项目根 `local.properties`（gitignore）写 `sdk.dir`。

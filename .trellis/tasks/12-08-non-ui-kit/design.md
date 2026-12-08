@@ -274,7 +274,7 @@ fun Button(text: String, modifier: Modifier = Modifier, variant: ButtonVariant =
 
 ### 4.9 工具函数（`non-ui` `utils/`）
 
-- `DateUtils.kt`：12 函数 1:1（`parseDateInput` / `buildMonthMatrix` / `todayInput` / `addDaysInput` / `presetRange` …），**保留蓝本的宽松入参契约**（非法输入原样返回 / 回退当月）。`java.time.LocalDate`。
+- `DateUtils.kt`：15 声明 1:1（11 函数 + YearMonthDay/MonthCell/DateTimeParts/DateRange 四类型；`parseDateInput` / `buildMonthMatrix` / `todayInput` / `addDaysInput` / `presetRange` …），**保留蓝本的宽松入参契约**（非法输入原样返回 / 回退当月）。`java.time.LocalDate`。
 - `DiffLines.kt`：`fun diffLines(a: String, b: String): DiffResult`，`DiffResult(lines, added, removed)`；LCS DP + 前后缀裁剪 + `>=` 偏向。
 - `cn` 不迁（Compose `Modifier` 链天然有序）。
 

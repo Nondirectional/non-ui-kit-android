@@ -5,7 +5,7 @@
 ## Pre-Development Checklist
 
 - [components/style-objects.md](style-objects.md)
-- [components/popups.md](popups.md)
+- [components/popups.md](popups.md) — **NonPopup 双路径与定位纯函数 / NonPickerTrigger / SearchableList 禁用项导航裁决（子任务 9 必读）/ LabelsZh**（子任务 4 已回填）
 
 ## Quality Check
 

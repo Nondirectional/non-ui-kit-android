@@ -25,3 +25,14 @@ D9 规范：.trellis/spec 按 android / tokens / components / markdown 分层。
 - [non-ui/src/main/kotlin/com/non/ui/theme/NonColorExt.kt](non-ui/src/main/kotlin/com/non/ui/theme/NonColorExt.kt) — 全库唯一的 NonColor → Compose Color 桥接扩展。
 - [non-ui/src/main/kotlin/com/non/ui/theme/NonTypography.kt](non-ui/src/main/kotlin/com/non/ui/theme/NonTypography.kt) — sans / mono 字体令牌，系统字体栈覆盖蓝本。
 - [non-ui/src/main/kotlin/com/non/ui/theme/ToM3.kt](non-ui/src/main/kotlin/com/non/ui/theme/ToM3.kt) — 令牌到 M3 ColorScheme 的单向有损映射，未列槽位保持 M3 默认。
+
+## 图标
+
+- [non-ui-icons/src/main/kotlin/com/non/ui/icons/Icons.kt](non-ui-icons/src/main/kotlin/com/non/ui/icons/Icons.kt) — 37 个线性描边图标的聚合列表 NonIcons（默认 16dp / viewport 16 / stroke 1.4 圆角端点，tint 随前景色；IconMore 与 IconStop 为蓝本同款实心形态）；一图标一文件 Icon<Name>.kt，颜色由 Icon(imageVector, tint = …) 渲染层覆盖：
+IconBoard、IconUsers、IconInbox、IconFeedback、IconMessage、IconChart、IconDeploy、IconPipeline、IconChat、IconPlus、IconX、IconSliders、IconDept、IconUser、IconSun、IconMoon、IconMonitor、IconCheck、IconChevronLeft、IconChevronDown、IconCalendar、IconChevronRight、IconKey、IconLogout、IconMore、IconBell、IconDownload、IconSparkle、IconBook、IconClock、IconShield、IconInfo、IconAlertTriangle、IconBrain、IconArrowUp、IconStop、IconFileText
+
+## 工具函数与聊天状态机
+
+- [non-ui/src/main/kotlin/com/non/ui/utils/DateUtils.kt](non-ui/src/main/kotlin/com/non/ui/utils/DateUtils.kt) — 本地时区纯函数（java.time）：parseDateInput / buildMonthMatrix / todayInput / addDaysInput / presetRange 等 15 个声明；日期形状 'yyyy-MM-dd' / 'yyyy-MM-ddTHH:mm'，宽松入参契约照蓝本（非法原样返回或 null）。
+- [non-ui/src/main/kotlin/com/non/ui/utils/DiffLines.kt](non-ui/src/main/kotlin/com/non/ui/utils/DiffLines.kt) — 零依赖行级 diff 纯函数 diffLines(a, b) → DiffResult(lines, added, removed)：LCS + 公共前后缀裁剪，删除行排在新增行之前（>= 回溯偏向）。
+- [non-ui/src/main/kotlin/com/non/ui/chat/ChatStreamReducer.kt](non-ui/src/main/kotlin/com/non/ui/chat/ChatStreamReducer.kt) — 聊天流式状态机纯 reducer（零 UI 依赖）：reduce(map, event) → map、flushDue(map, conversationIds) → map、finalize(state, terminalEvent) → 终态；按 conversationId 分桶，delta 只进 pending、50ms 批量 flush 调度由消费方持有；tool 按 toolCallId 合并；done / error 终态化（running → 已中断）并删桶；不可变，无变化返回原引用。

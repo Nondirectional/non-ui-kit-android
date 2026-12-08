@@ -1,0 +1,4 @@
+{"file": ".trellis/tasks/12-08-non-ui-kit/design.md", "reason": "§3.3 公共件契约 + §3.4 无障碍 + §3.5 文案 merge 模式 + §5.3/§5.4 守卫与盲区"}
+{"file": ".trellis/tasks/12-08-non-ui-kit/research/high-difficulty-components.md", "reason": "§8 Select 契约 + §11 公共件清单/迁移红利（NonPopup/SearchableList 行为来源）"}
+{"file": ".trellis/spec/android/testing.md", "reason": "Robolectric 约定 + 守卫测试规则"}
+{"file": ".trellis/spec/tokens/token-naming.md", "reason": "取色纪律：组件只走 LocalNonColors，颜色字面量禁令"}
