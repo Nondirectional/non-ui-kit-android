@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 最小主题：NoActionBar，保证 Activity 能直接 setContent 渲染 -->
+    <style name="Theme.NonUi.Sample" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
