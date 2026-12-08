@@ -19,7 +19,8 @@
   "pr_url": null,
   "subtasks": [],
   "children": [
-    "12-08-01-scaffold"
+    "12-08-01-scaffold",
+    "12-08-02-tokens"
   ],
   "parent": null,
   "relatedFiles": [],

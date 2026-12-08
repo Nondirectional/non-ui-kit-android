@@ -1,0 +1,4 @@
+{"file": ".trellis/tasks/12-08-non-ui-kit/design.md", "reason": "§2.1 令牌结构 / §2.2 主题双轨与 toM3 / §3.2 样式对象（resolve 纯函数）/ §5.3 五条守卫测试"}
+{"file": ".trellis/spec/android/quality-guidelines.md", "reason": "版本基线 + BOM/AGP Gotcha + api/implementation 口径 + maven-publish 双守卫"}
+{"file": ".trellis/spec/android/testing.md", "reason": "Robolectric SDK 36 前置 + ui-test-manifest + 两层策略"}
+{"file": ".trellis/spec/tokens/index.md", "reason": "tokens 模块约束（纯 JVM 零 Compose 依赖）"}

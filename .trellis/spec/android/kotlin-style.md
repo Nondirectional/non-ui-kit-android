@@ -4,7 +4,7 @@
 
 ## 格式
 
-- ktlint `kotlin_official`，4 空格，文件末尾换行。CI 由 `./gradlew ktlintCheck` 守卫。
+- ktlint `ktlint_official`，4 空格，文件末尾换行。CI 由 `./gradlew ktlintCheck` 守卫。
 - 包路径与 `namespace` 一致（`com.non.ui` / `com.non.ui.tokens` / `com.non.ui.icons` / `com.non.ui.markdown` / `com.non.ui.sample`）。
 
 ## Gradle Kotlin DSL

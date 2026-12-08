@@ -64,13 +64,14 @@
 - **风险**：① Android SDK 安装约 1-2 GB，可能需镜像；② Robolectric 首次下载 `android-all-instrumented-36` 约 100 MB+；③ AGP 8.10 + Gradle 版本匹配（AGP 8.10 需 Gradle ≥ 8.11.1）。
 - **实际偏差**：① **Compose BOM 2026.12.00 → 2026.06.01**（m3 1.5.0 → 1.4.0）：2026.12.00 全部 Compose artifact 在 `aar-metadata` 要求 AGP ≥ 9.1，AGP 8.x 硬错误（`checkDebugAarMetadata` 实证）；research §A 漏查此项，已加勘误；design §1.1 / §7 / §8 已同步。净影响：`BasicAlertDialog` / `ExposedDropdownMenuBox` 退回 `@ExperimentalMaterial3Api`（组件内 `@OptIn`），`TextFieldState` 在 foundation 1.11.4 已 stable——不改架构。② AGP 用 8.13.0 + Gradle 8.14.3（非 PRD 表的 8.10 线，在允许范围内）。③ 库模块依赖用 `api` 而非 `implementation`（reviewer 修正：公开签名暴露 tokens / Compose 类型）。④ Worker 首跑被 acp-delegate 空闲看门狗（5 min 无工具调用）误杀于 SDK 下载等待——**后续子任务派发时必须要求长任务后台 + 轮询**（已写进 spec `android/testing.md`）。⑤ spec 正文：quality-guidelines / kotlin-style / testing 三文件已由本子任务回填脚手架期契约（BOM/AGP 耦合、KGP 2.4 compilerOptions、ui-test-manifest、Robolectric JDK 21），剩余待 00-bootstrap。
 
-### ☐ 2. 令牌系统 + NonTheme
+### ☑ 2. 令牌系统 + NonTheme 　✅ 2026-12-08 完成
 - **入口**：design §2.1 / §2.2；D8c。
 - **依赖**：1。
 - **产出**：`non-ui-tokens`：`NonColor` / `NonColors`（22 字段）/ `NonRadius` / `NonThemeMode` / `Light.kt` / `Dark.kt`。`non-ui/theme`：`toComposeColor()` / `NonTypography` / `LocalNonColors` / `LocalNonRadius` / `NonTheme(mode)` / `NonColors.toM3()`。
 - **测试**（design §5.3）：① 明暗各 22 字段非 `Unspecified`、`codeBg` / `codeFg` / `dangerFg` 明暗同值；② 字段名集合 = PRD 22 色清单（反射）；③ `toM3()` 每个 `ColorScheme` 字段 ∈ `NonColors` 字段集合；④ Robolectric：`NonTheme(Light)` / `NonTheme(Dark)` 下 `LocalNonColors.current` 分别 == `NonLightColors()` / `NonDarkColors()`。
 - **llms**：登记 `tokens/*` 与 `theme/*` 条目。
 - **回滚点**：独立模块 + `theme/` 包，可整体删除。
+- **实际偏差**：① PRD 的 ULong 是 32 位 ARGB，Compose `Color(ULong)` 要高 32 位——`NonColor.argb()` 工厂 `shl 32`（worker 发现，design §2.1 已同步，主会话补硬锁测试）。② 守卫扩到三模块 + 正则补 Float/命名参数/android.graphics.Color + 白名单按路径 + 找不到根目录默认 fail（reviewer 发现 PRD 缺口）。③ `.editorconfig` `ktlint_official` + `@Composable` 命名豁免（ktlint + detekt）——后续组件不用逐个 `@Suppress`。④ reviewer 核实 44/44 色值精确、`Color(value)` 字节码级同构、`toM3` 36 槽位逐项一致、`argb` 重载无 Int→ULong 歧义。⑤ 未采纳：dark 下 `surfaceContainerLowest/Highest` 层级倒置（判断题，兜底轨可接受）。
 
 ### ☐ 3. 图标 37 个
 - **入口**：design §4.8。

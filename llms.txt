@@ -1,0 +1,27 @@
+# llms.txt — non-ui-kit-android
+
+以 non-ui-kit-react 为蓝本的 Jetpack Compose 原生组件库。下面 D1–D9 是全库纪律摘要，写代码前先读对应源文件与 `.trellis/spec/`。
+
+D1 技术路线：Jetpack Compose，不做 View 体系与双栈。
+D2 兼容线：minSdk 26 / compileSdk 36；java.time 原生可用，不做 core library desugaring。
+D3 范围：全量 38 组件，高难度件单独成子任务逐个交付。
+D4 分发：mavenLocal 优先，坐标 com.non.ui:*:0.1.0，JitPack 预留。
+D5 模块：tokens 纯 JVM；icons / non-ui / markdown 为 Android 库；sample-app 不发布。
+D6 测试：纯 JVM 快测 + Robolectric Compose 契约；截图与 instrumented 不进首版。
+D7 Markdown：Markwon + AndroidView 互操作，三方依赖隔离在 non-ui-markdown。
+D8 API：受控优先；变体走样式对象查表；主题三态持久化交宿主。
+D9 规范：.trellis/spec 按 android / tokens / components / markdown 分层。
+
+## 主题与令牌
+
+- [non-ui-tokens/src/main/kotlin/com/non/ui/tokens/NonColor.kt](non-ui-tokens/src/main/kotlin/com/non/ui/tokens/NonColor.kt) — ARGB ULong 令牌值类型，提供 argb/rgb 工厂。
+- [non-ui-tokens/src/main/kotlin/com/non/ui/tokens/NonColors.kt](non-ui-tokens/src/main/kotlin/com/non/ui/tokens/NonColors.kt) — 22 字段语义色 data class，字段顺序与 tokens.css 一一对应。
+- [non-ui-tokens/src/main/kotlin/com/non/ui/tokens/NonLightColors.kt](non-ui-tokens/src/main/kotlin/com/non/ui/tokens/NonLightColors.kt) — 亮色令牌取值，颜色字面量唯一白名单之一。
+- [non-ui-tokens/src/main/kotlin/com/non/ui/tokens/NonDarkColors.kt](non-ui-tokens/src/main/kotlin/com/non/ui/tokens/NonDarkColors.kt) — 暗色令牌取值，颜色字面量唯一白名单之一。
+- [non-ui-tokens/src/main/kotlin/com/non/ui/tokens/NonRadius.kt](non-ui-tokens/src/main/kotlin/com/non/ui/tokens/NonRadius.kt) — 6/8/12dp 三档圆角，纯 JVM 用 Float 表达。
+- [non-ui-tokens/src/main/kotlin/com/non/ui/tokens/NonThemeMode.kt](non-ui-tokens/src/main/kotlin/com/non/ui/tokens/NonThemeMode.kt) — Light / Dark / System 三态枚举，System 只在 NonTheme 解析。
+- [non-ui/src/main/kotlin/com/non/ui/theme/NonTheme.kt](non-ui/src/main/kotlin/com/non/ui/theme/NonTheme.kt) — 主题入口：提供三个 Local、LocalContentColor 与 M3 兜底配色。
+- [non-ui/src/main/kotlin/com/non/ui/theme/LocalNon.kt](non-ui/src/main/kotlin/com/non/ui/theme/LocalNon.kt) — LocalNonColors / LocalNonRadius / LocalNonTypography 的定义，LocalNonColors 是唯一取色源。
+- [non-ui/src/main/kotlin/com/non/ui/theme/NonColorExt.kt](non-ui/src/main/kotlin/com/non/ui/theme/NonColorExt.kt) — 全库唯一的 NonColor → Compose Color 桥接扩展。
+- [non-ui/src/main/kotlin/com/non/ui/theme/NonTypography.kt](non-ui/src/main/kotlin/com/non/ui/theme/NonTypography.kt) — sans / mono 字体令牌，系统字体栈覆盖蓝本。
+- [non-ui/src/main/kotlin/com/non/ui/theme/ToM3.kt](non-ui/src/main/kotlin/com/non/ui/theme/ToM3.kt) — 令牌到 M3 ColorScheme 的单向有损映射，未列槽位保持 M3 默认。

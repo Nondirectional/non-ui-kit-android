@@ -33,7 +33,7 @@ non-ui-icons  │  (com.android.library，ImageVector)
 
 **为什么 tokens 是纯 JVM，且不依赖任何 Compose artifact**：R6 的令牌一致性测试与「组件源码无颜色字面量」守卫（§5.3）不需要 Android 框架，毫秒级跑完。
 核实（`dl.google.com` 的 `ui-graphics-1.13.1.module`）：`androidx.compose.ui:ui-graphics` 只发布 `androidApiElements` + 各平台 **stubs** variants，**没有真正的 JVM 实现**——`kotlin("jvm")` 模块解析它只会拿到空 stubs（编译过、运行 `NoSuchMethodError`）。
-因此 tokens 模块自定义 `@JvmInline value class NonColor(val value: ULong)`（与 Compose `Color` 相同的 ARGB `ULong` 打包：`((a shl 56) or (r shl 48) or (g shl 40) or (b shl 32))`），`non-ui` 模块提供 `fun NonColor.toComposeColor(): Color = Color(value)` 扩展（一行，`Color` 的 `ULong` 构造器与打包格式一致）。
+因此 tokens 模块自定义 `@JvmInline value class NonColor(val value: ULong)`：`value` = 32 位 ARGB 左移 32 位（高 32 位是 `a<<24|r<<16|g<<8|b`，低 32 位是 Compose `Color` 的 colorSpace 槽位，必须为 0）。**子任务 2 实证**：直接把 32 位 ARGB 当 `ULong` 传给 `Color(value)` 会抛 `ArrayIndexOutOfBoundsException: Index 63`（Compose 会把低位当 colorSpace id 读）。所以 `NonColor.argb(argb: ULong)` 工厂做 `shl 32`，令牌文件直接写 32 位字面量 `NonColor.argb(0xFFF9FAFBUL)`；另有 `argb(alpha, red, green, blue)` 四参工厂按 `(a shl 56) or (r shl 48) or (g shl 40) or (b shl 32)` 打包（与前者数学等价）。`non-ui` 模块提供 `fun NonColor.toComposeColor(): Color = Color(value)`（一行桥接，全仓唯一 `Color(value)` 出现处）。
 `NonRadius` / `NonTypography` 同理只用 `Float` / `String` 表达（`NonRadius(sm=6f, md=8f, lg=12f)` 单位 dp；`NonTypography` 不进 tokens 模块——字体是 Compose `TextStyle`，放 `non-ui/theme` 由 `LocalNonTypography` 持有）。
 副产品：`Color(0x…)` 字面量在**整个仓库**只在 `non-ui/Light.kt` / `Dark.kt` 的 `toComposeColor()` 桥接处出现，守卫更严。
 
@@ -91,7 +91,7 @@ data class NonColors(
 object NonLightColors { operator fun invoke(): NonColors }   // tokens.css:26-51
 object NonDarkColors  { operator fun invoke(): NonColors }   // tokens.css:53-75
 
-@JvmInline value class NonColor(val value: ULong)                                   // ARGB 打包，与 Compose Color 同格式
+@JvmInline value class NonColor(val value: ULong)                                   // value = ARGB shl 32，与 Compose Color 同格式；工厂 NonColor.argb(0xAARRGGBBUL) 负责 shl 32
 data class NonRadius(val sm: Float = 6f, val md: Float = 8f, val lg: Float = 12f)  // tokens.css:109-112，单位 dp（Float 以保持纯 Kotlin）
 enum class NonThemeMode { Light, Dark, System }
 
@@ -109,7 +109,7 @@ data class NonThemeData(val colors: NonColors, val radius: NonRadius, val typogr
 蓝本 22 token 与 M3 `ColorScheme` **不同构**：`sidebar` / `accentSoft` / `codeBg` / `codeFg` / `overlay` / `borderStrong` 在 M3 无槽位。因此：
 
 1. **`LocalNonColors = staticCompositionLocalOf<NonColors>`** 是组件**唯一取色源**。组件代码里禁止出现 `MaterialTheme.colorScheme`（lint 守卫，§5.3）。
-2. `NonTheme(mode, content)` 内部**同时**提供 `MaterialTheme(colorScheme = colors.toM3())` 兜底——因为我们底层的 M3 组件（`BasicAlertDialog` / `ExposedDropdownMenuBox` / `Switch` / `Checkbox` / `TextField`）内部会读 `LocalColorScheme` / `LocalContentColor` / `LocalTextStyle`。映射表 `NonColors.toM3(): ColorScheme` 是**一次性、单向、有损**的（如 `primary = accent`、`background = bg`、`surface = surface`、`error = danger`、`outline = border`、`inverseSurface = fg`），只用于喂 M3，不反向暴露。
+2. `NonTheme(mode, content)` 内部**同时**提供 `MaterialTheme(colorScheme = colors.toM3(dark))` 兜底——因为我们底层的 M3 组件（`BasicAlertDialog` / `Switch` / `Checkbox` / `TextField`）内部会读 `LocalColorScheme` / `LocalContentColor` / `LocalTextStyle`。映射 `NonColors.toM3(isDark: Boolean): ColorScheme` 是**一次性、单向、有损**的：取 `darkColorScheme()` / `lightColorScheme()` 基线后 `copy(...)` 覆盖 **36 个槽位**（`primary = accent`、`background = bg`、`surface = surface`、`error = danger`、`outline = borderStrong`、`inverseSurface = fg`、`scrim = overlay`、`surfaceContainer* = sidebar` 等；子任务 2 实现，映射表见 `non-ui/.../theme/ToM3.kt`），12 个 `*Fixed*` 槽位保留 M3 默认；只用于喂 M3，不反向暴露。完整映射表在子任务 2 PRD R2。
 3. `NonTheme` 同时提供 `LocalNonRadius` / `LocalNonTypography` / `LocalContentColor = colors.fg`。
 
 ```kotlin

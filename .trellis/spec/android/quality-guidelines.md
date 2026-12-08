@@ -29,7 +29,7 @@
 
 ## ktlint
 
-- 插件 `org.jlleitschuh.gradle.ktlint` 15.0.0，`.editorconfig` 设 `ktlint_code_style = kotlin_official`、4 空格。
+- 插件 `org.jlleitschuh.gradle.ktlint` 15.0.0，`.editorconfig` 设 `ktlint_code_style = ktlint_official`、4 空格。
 - 每个模块自动应用（根 `build.gradle.kts` `subprojects {}`），不要在模块里重复 apply。
 - 验证：`./gradlew ktlintCheck`（报告在各模块 `build/reports/ktlint/`）。
 
