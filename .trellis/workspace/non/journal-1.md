@@ -49,3 +49,25 @@ non-ui-tokens：NonColor（ULong = ARGB shl 32）/ NonColors 22 色 × 明暗 / 
 ### Status
 
 [OK] **Completed**
+
+
+## Session 3: 子任务 3/4/5 并行落地：图标 + 公共件 + 纯函数
+<!-- trellis-session: v=2 fp=52d61d2f709b7ba2 -->
+
+**Date**: 2026-12-08
+**Task**: 子任务 3/4/5 并行落地：图标 + 公共件 + 纯函数
+**Branch**: `main`
+
+### Summary
+
+三个 worker 并行：37 图标 ImageVector（IconMore/IconStop 蓝本实心形态、IconDownload bug-for-bug）+ SourceGuard 白名单；internal 四件（NonPopup 定位纯函数、SearchableList 禁用项导航对齐蓝本 count 含禁用、LabelsZh 逐字）；纯函数三件 58 条测试平移。Reviewer 三份：st3 通过、st4/st5 有条件通过，阻塞项全由主会话裁决修复。关键发现：LocalWindowWidthSizeClass 在 m3 1.4.0 不存在（AAR 解包实证，BoxWithConstraints 降级）；Gradle alias 不能含保留字 class；ktlint 对 AGP 模块测试源 NO-SOURCE；PRD 的 SearchableList 导航语义写错（蓝本 count 含禁用项，Select.test.tsx:225 锁定）。一次整文件写入 token 损坏事故用 Python 重建兜底。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `d908535` | chore(task): archive 12-08-05-pure-functions |
+
+### Status
+
+[OK] **Completed**
