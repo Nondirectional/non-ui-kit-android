@@ -2,3 +2,9 @@
 # 本文件只放「与默认值不同的覆盖项」。脚手架阶段保持最小改动；
 # 若某条规则与 Kotlin 官方风格冲突，在此处 disable 并注释原因。
 # 完整可配置项参考：https://detekt.dev/docs/rules/overview
+
+naming:
+  FunctionNaming:
+    active: true
+    # Compose @Composable 函数按官方约定用 PascalCase
+    ignoreAnnotated: ['Composable']

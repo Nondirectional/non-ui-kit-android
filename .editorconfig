@@ -1,4 +1,4 @@
-# ktlint 读取本文件决定格式规则；kotlin_official 是 ktlint 官方 Kotlin 代码风格
+# ktlint 读取本文件决定格式规则；ktlint_official 是 ktlint 官方 Kotlin 代码风格（kotlin_official 是无效值，引擎 1.5 只认 ktlint_official）
 root = true
 
 [*]
@@ -9,5 +9,7 @@ indent_style = space
 indent_size = 4
 
 [*.{kt,kts}]
-ktlint_code_style = kotlin_official
+ktlint_code_style = ktlint_official
 ij_kotlin_packages_use_import = false
+# Compose @Composable 函数按官方约定用 PascalCase（NonTheme / Button …），不算命名违规
+ktlint_function_naming_ignore_when_annotated_with = Composable
