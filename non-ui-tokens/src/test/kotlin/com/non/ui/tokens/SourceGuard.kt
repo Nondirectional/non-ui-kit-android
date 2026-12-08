@@ -66,11 +66,30 @@ internal object SourceGuard {
             .toList()
             .sortedBy { it.path }
 
-    /** 扫描颜色字面量；白名单按相对路径匹配，明暗令牌文件是唯一允许写 ULong 字面量的地方。 */
+    /**
+     * 颜色字面量白名单：icons 模块整目录。前缀按相对路径对三个扫描根全局生效，
+     * 不要在 non-ui / non-ui-markdown 里建 com/non/ui/icons/ 子目录，否则会被静默豁免。
+     *
+     * ImageVector 构建时必须给 stroke 一个具体 Brush，这里统一用 Color.Black 占位；
+     * 渲染层 Icon(tint = …) 会覆盖它，蓝本的 stroke="currentColor" 在 Compose 没有等价写法。
+     */
+    private val colorLiteralWhitelist = setOf("com/non/ui/icons/")
+
+    /**
+     * 扫描颜色字面量；白名单按相对扫描根的路径匹配。
+     *
+     * 白名单项以 / 结尾时表示整目录豁免，否则按单个相对路径精确匹配；
+     * 这样既不会退回文件名匹配，也能让 icons 模块所有 Icon*.kt 共享一条规则。
+     */
     fun findColorLiterals(
         root: File,
-        whitelist: Set<String> = emptySet(),
-    ): List<GuardViolation> = scan(root, colorLiteral) { file -> file.relativeTo(root).path in whitelist }
+        whitelist: Set<String> = colorLiteralWhitelist,
+    ): List<GuardViolation> =
+        scan(root, colorLiteral) { file ->
+            val relativePath = file.relativeTo(root).path
+            relativePath in whitelist ||
+                whitelist.any { entry -> entry.endsWith("/") && relativePath.startsWith(entry) }
+        }
 
     /** 扫描暗色分支；除 allowedRelativePaths 外不得解析系统主题或显式明暗模式。 */
     fun findDarkBranchViolations(
