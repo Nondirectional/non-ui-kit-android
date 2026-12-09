@@ -101,7 +101,7 @@
 - **实际偏差**：① **禁用项导航语义改对齐蓝本**（count 含禁用、高亮可停禁用项、调用方自查 disabled——PRD 写「跳过禁用」是错的，Select.test.tsx:225 锁定蓝本行为，子任务 9 受益）；② LocalWindowWidthSizeClass 在 1.4.0 不存在（AAR 解包实证）→ BoxWithConstraints(<600dp)，window-size-class 依赖零使用已删；③ LabelsZh.kt 文件名 + UPPER_SNAKE 常量；④ 弱测试修复 + 3 条新语义测试（SearchableListTest 13 条）；⑤ checkmark/物理 Enter/sheet 阴影留给子任务 9。
 - **可并行**：与 2 / 3 / 4 无代码依赖，可并行派发。
 
-### ☐ 6. 基础展示 12 件
+### ☑ 6. 基础展示 　✅ 2026-12-08 完成 基础展示 12 件
 - **组件**：Button · IconButton · Badge · Dot · StatusDot · Banner · InlineCode · Card 套件（6）· NavItem · EmptyState · PageHeader · FormField。
 - **入口**：design §3.2（样式对象）/ §3.4（无障碍）；蓝本各 `*.tsx` + `*.test.tsx`。
 - **依赖**：2, 3。
@@ -109,6 +109,7 @@
 - **测试**：蓝本各 `*.test.tsx` 契约逐条平移（语义树断言）；每个 `XxxStyles.resolve` 全组合 ∈ `NonColors`（纯 JVM）；`renderInTheme` 双跑一致。
 - **llms**：12 条。
 - **回滚点**：按文件；`FormFielld` 依赖 `InlineCode`（hint 槽可选），其余独立。
+- **实际偏差**：① 双 worker 撞 30m 看门狗两轮（产出 95% 在盘，resumeFrom 续跑收尾）——行长 ≤120 纪律进 spec；② 蓝本 66 it → Kotlin 77 测试（含 12 条样式完整性守卫，R2 首次落地）；③ 有意偏差裁决：spinner 可读、Dot clearAndSetSemantics 保留、ghost 统一禁用透明；④ 样式可见性约定（有变体公开 / 无变体 internal）；⑤ reviewer 应修全清（NavItem alpha 顺序 bug、spinner track、弱断言补强）；⑥ focus 环缺口全组性留待统一焦点策略。
 - **注意**：`IconButton.tooltip` 参数本子任务先不实现（依赖 Tooltip，子任务 7），留 TODO 并在 7 回补。
 
 ### ☐ 7. 表单基座 6 件

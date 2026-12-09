@@ -66,9 +66,9 @@ implementation(libs.compose.ui.tooling.preview)   // 只在 preview 用，不暴
 
 `libs.versions.toml` 的 alias 含 `class`（如 `compose-material3-window-size-class`）时，Gradle 8.x 生成 type-safe accessor 直接编译失败。别名去掉保留字（`compose-material3-window-size`），artifact 坐标在条目里写全（`name = "material3-window-size-class"`）。
 
-### 已知问题：ktlint 15.0.0 对 AGP 模块测试源集 NO-SOURCE
+### 勘误：ktlint 对测试源是扫描的
 
-`:non-ui:ktlintTestDebugSourceSetCheck` 报 `NO-SOURCE`——AGP 模块的**测试源实际未被 ktlint 扫描**（空真覆盖；主源集正常，`non-ui-tokens` 纯 JVM 模块也正常）。含义：不要相信「ktlintCheck 绿 = 测试文件干净」；测试文件风格靠评审把关。升级 ktlint 插件时复查此问题是否修复。
+子任务 5 评审时曾观察到 `ktlintTestSourceSetCheck NO-SOURCE` 并记录为「测试源空真覆盖」——**该观察不成立**：子任务 6 的 BadgeTest 等测试文件被同一任务实抓出格式问题。测试源与主源同样受 ktlintCheck 约束，之前的记录作废。
 
 ## 本机环境
 

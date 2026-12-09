@@ -26,6 +26,35 @@ D9 规范：.trellis/spec 按 android / tokens / components / markdown 分层。
 - [non-ui/src/main/kotlin/com/non/ui/theme/NonTypography.kt](non-ui/src/main/kotlin/com/non/ui/theme/NonTypography.kt) — sans / mono 字体令牌，系统字体栈覆盖蓝本。
 - [non-ui/src/main/kotlin/com/non/ui/theme/ToM3.kt](non-ui/src/main/kotlin/com/non/ui/theme/ToM3.kt) — 令牌到 M3 ColorScheme 的单向有损映射，未列槽位保持 M3 默认。
 
+## 组件
+
+### 表单
+
+- [non-ui/src/main/kotlin/com/non/ui/components/Button.kt](non-ui/src/main/kotlin/com/non/ui/components/Button.kt) — 文本按钮：5 变体 × 2 尺寸走 ButtonStyles.resolve 纯函数查表；loading 内联 spinner 并强制禁用；md 档 44dp 触控下限。
+- [non-ui/src/main/kotlin/com/non/ui/components/InlineCode.kt](non-ui/src/main/kotlin/com/non/ui/components/InlineCode.kt) — 行内代码 chip（surfaceHover 底 + 等宽 + radius.sm）：提示文案里的命令/键名/占位符；代码块高亮不走它。
+- [non-ui/src/main/kotlin/com/non/ui/components/FormField.kt](non-ui/src/main/kotlin/com/non/ui/components/FormField.kt) — 表单字段包裹件：label + 可选必填红星 + 控件槽 + 错误/提示；error 取代 hint 且 liveRegion=Assertive。
+
+### 看板
+
+- [non-ui/src/main/kotlin/com/non/ui/components/Card.kt](non-ui/src/main/kotlin/com/non/ui/components/Card.kt) — 面板套件（Card / CardHeader / CardTitle / CardDescription / CardContent / CardFooter 六件同文件）；variant Highlight = accent 左边框；基类无内距。
+- [non-ui/src/main/kotlin/com/non/ui/components/Badge.kt](non-ui/src/main/kotlin/com/non/ui/components/Badge.kt) — 语义色胶囊：Neutral/Accent/Success/Warning/Danger 查表；dot 前置装饰圆点（clearAndSetSemantics）。
+
+### 数据视图
+
+- [non-ui/src/main/kotlin/com/non/ui/components/EmptyState.kt](non-ui/src/main/kotlin/com/non/ui/components/EmptyState.kt) — 空态占位（可选 icon 与动作槽居中纵排）：列表/表格无数据时用。
+- [non-ui/src/main/kotlin/com/non/ui/components/PageHeader.kt](non-ui/src/main/kotlin/com/non/ui/components/PageHeader.kt) — 页面头版式（左标题+说明 / 右动作槽两端对齐）：每个业务页顶部统一骨架。
+
+### 通用交互与版式
+
+- [non-ui/src/main/kotlin/com/non/ui/components/IconButton.kt](non-ui/src/main/kotlin/com/non/ui/components/IconButton.kt) — icon-only 按钮：contentDescription 必填、Ghost/Active/Danger 三变体、Sm/Md 两尺寸（md=44dp 触控下限）；tooltip 待后续任务。
+- [non-ui/src/main/kotlin/com/non/ui/components/NavItem.kt](non-ui/src/main/kotlin/com/non/ui/components/NavItem.kt) — 导航行：active → selected 语义 + accentSoft 底；图标槽；hover 走样式表 hover 色。
+
+### 反馈与浮层
+
+- [non-ui/src/main/kotlin/com/non/ui/components/Dot.kt](non-ui/src/main/kotlin/com/non/ui/components/Dot.kt) — 8dp 危险色圆点；无障碍名由 label 承载（蓝本 sr-only 等价）。
+- [non-ui/src/main/kotlin/com/non/ui/components/StatusDot.kt](non-ui/src/main/kotlin/com/non/ui/components/StatusDot.kt) — 8dp 三态指示点（On 实心 success / Off 实心 fgSubtle / Unknown 空心描边）；label 承载语义。
+- [non-ui/src/main/kotlin/com/non/ui/components/Banner.kt](non-ui/src/main/kotlin/com/non/ui/components/Banner.kt) — inline 常驻提示条：Info/Warning/Danger 查表（soft 底 + 前置图标 Info/AlertTriangle/X），Warning/Danger → liveRegion=Assertive；与 toast 的瞬时提示互补。
+
 ## 图标
 
 - [non-ui-icons/src/main/kotlin/com/non/ui/icons/Icons.kt](non-ui-icons/src/main/kotlin/com/non/ui/icons/Icons.kt) — 37 个线性描边图标的聚合列表 NonIcons（默认 16dp / viewport 16 / stroke 1.4 圆角端点，tint 随前景色；IconMore 与 IconStop 为蓝本同款实心形态）；一图标一文件 Icon<Name>.kt，颜色由 Icon(imageVector, tint = …) 渲染层覆盖：
