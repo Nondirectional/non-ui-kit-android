@@ -71,3 +71,25 @@ non-ui-tokens：NonColor（ULong = ARGB shl 32）/ NonColors 22 色 × 明暗 / 
 ### Status
 
 [OK] **Completed**
+
+
+## Session 4: 子任务 6：基础展示 12 件（双 worker 并行 + 样式对象范式首批）
+<!-- trellis-session: v=2 fp=992d5609312861cb -->
+
+**Date**: 2026-12-09
+**Task**: 子任务 6：基础展示 12 件（双 worker 并行 + 样式对象范式首批）
+**Branch**: `main`
+
+### Summary
+
+12 件组件 + 77 测试（蓝本 66 it 平移 + 12 条 R2 样式完整性守卫首次落地）。双 worker 并行各 6 件，两次撞 30m 看门狗但产出 95% 已在盘，resumeFrom 续跑收尾。双 reviewer 半区评审抓到：NavItem 禁用态 alpha 顺序 bug（background 之后导致底色不衰减）、Button spinner 缺 trackColor、弱断言 3 处。裁决记录：spinner 保留进度语义（有意偏差）、Dot clearAndSetSemantics 保留、ghost 统一禁用透明。spec 回填 style-objects.md（resolve 形状 + toColorSet 模板 + bounds 无 height 属性坑 + setContent 一次限制 + 行长 ≤120）。llms.txt 组件区登记 12 件（对齐蓝本五小节）。commits 8608902..82b9399。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `82b9399` | chore(task): archive 12-08-06-basic-display |
+
+### Status
+
+[OK] **Completed**
