@@ -23,4 +23,10 @@ internal object LabelsZh {
 
     /** 搜索框占位文案。蓝本 select-search.tsx:129：`placeholder="搜索"`（原文无省略号）。 */
     const val SEARCH_PLACEHOLDER = "搜索"
+
+    /** 清除按钮文案。DatePicker 面板与后续输入件共用，默认中文在此单一来源。 */
+    const val CLEAR = "清除"
+
+    /** "今天"快捷按钮文案。日历面板与筛选预设共用。 */
+    const val TODAY = "今天"
 }
