@@ -27,12 +27,22 @@ internal object SourceGuard {
                 "GRAY|DKGRAY|LTGRAY|YELLOW|CYAN|MAGENTA)\\b",
         )
 
-    /** 暗色分支：系统主题解析、显式明暗模式、直接取明暗令牌实例。 */
-    private val darkBranch =
-        Regex("isSystemInDarkTheme|NonThemeMode\\.(Dark|Light)|NonDarkColors\\(\\)|NonLightColors\\(\\)")
-
     /** 绕过 LocalNonColors 去读 M3 配色。 */
     private val materialThemeColorScheme = Regex("MaterialTheme\\.colorScheme|LocalColorScheme\\.current")
+
+    /**
+     * 「系统明暗解析」规则：解析系统主题或直接取明暗令牌实例，**全仓零豁免**——
+     * 只有 NonTheme.kt 应该做这种事；ThemeToggle 若真写了 `isSystemInDarkTheme()`
+     * 也必须被抓到（旧实现整文件放行是盲区）。
+     */
+    private val systemDarkResolution = Regex("isSystemInDarkTheme|NonDarkColors\\(\\)|NonLightColors\\(\\)")
+
+    /**
+     * 「枚举字面量」规则：组件里出现 `NonThemeMode.Dark / .Light` 字面量就意味着
+     * 自行分支明暗；仅 ThemeToggle 的穷尽 `when(mode)`（mode → 图标/文案映射）豁免，
+     * 白名单由调用方显式传参，不做默认值（默认值会静默放宽未来调用者的豁免范围）。
+     */
+    private val themeModeEnumLiteral = Regex("NonThemeMode\\.(Dark|Light)")
 
     /** 三个含 Compose 代码的模块源码根（相对 non-ui-tokens 模块目录）。 */
     val guardedRoots: List<File> =
@@ -91,14 +101,34 @@ internal object SourceGuard {
                 whitelist.any { entry -> entry.endsWith("/") && relativePath.startsWith(entry) }
         }
 
-    /** 扫描暗色分支；除 allowedRelativePaths 外不得解析系统主题或显式明暗模式。 */
-    fun findDarkBranchViolations(
+    /**
+     * 「系统明暗解析」的合法调用点：只有 NonTheme.kt（主题入口的三态解析）。
+     * 注意 ThemeToggle.kt **不在**此名单——它只做 mode → 图标/文案映射，
+     * 若哪天有人往里写 isSystemInDarkTheme() 守卫必须报错。
+     */
+    val systemDarkResolutionAllowed: Set<String> = setOf("com/non/ui/theme/NonTheme.kt")
+
+    /** 扫描系统明暗解析；[allowedRelativePaths] 为空即零豁免。 */
+    fun findSystemDarkResolutionViolations(
         root: File,
         allowedRelativePaths: Set<String> = emptySet(),
-    ): List<GuardViolation> = scan(root, darkBranch) { file -> file.relativeTo(root).path in allowedRelativePaths }
+    ): List<GuardViolation> = scan(root, systemDarkResolution, allowedRelativePaths)
+
+    /** 扫描枚举字面量；[allowedRelativePaths] 仅 ThemeToggle 一处，显式传参。 */
+    fun findThemeModeEnumLiteralViolations(
+        root: File,
+        allowedRelativePaths: Set<String> = emptySet(),
+    ): List<GuardViolation> = scan(root, themeModeEnumLiteral, allowedRelativePaths)
 
     /** 扫描读取 M3 配色的写法；主题入口用构造式调用 MaterialTheme(colorScheme = …)，不会被命中。 */
     fun findMaterialThemeReads(root: File): List<GuardViolation> = scan(root, materialThemeColorScheme)
+
+    /** 按相对路径集合豁免的扫描入口：调用点只传集合，豁免规则在此收口。 */
+    private fun scan(
+        root: File,
+        pattern: Regex,
+        allowedRelativePaths: Set<String>,
+    ): List<GuardViolation> = scan(root, pattern) { file -> file.relativeTo(root).path in allowedRelativePaths }
 
     private fun scan(
         root: File,
