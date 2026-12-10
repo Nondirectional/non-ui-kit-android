@@ -1,5 +1,6 @@
 package com.non.ui.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -12,10 +13,14 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.non.ui.icons.IconX
 import com.non.ui.theme.NonTheme
@@ -131,6 +136,77 @@ class IconButtonTest {
         }
         // 外部 modifier 生效，内部点击动作与尺寸样式不被覆盖。
         rule.onNodeWithContentDescription("删除这一行").assertHasClickAction()
+    }
+
+    @Test
+    fun tooltipShowsBubbleOnLongPress() {
+        setIconButton {
+            IconButton(
+                icon = IconX,
+                contentDescription = "删除",
+                onClick = {},
+                tooltip = "删除这一条",
+            )
+        }
+        assertEquals(0, rule.onAllNodes(isPopup()).fetchSemanticsNodes().size)
+        rule.onNodeWithContentDescription("删除").performTouchInput { longClick() }
+        assertEquals(1, rule.onAllNodes(isPopup()).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun emptyTooltipKeepsClickUnaffected() {
+        var nullClicks = 0
+        var emptyClicks = 0
+        rule.setContent {
+            NonTheme(mode = NonThemeMode.Light) {
+                Column {
+                    IconButton(
+                        icon = IconX,
+                        contentDescription = "空值按钮",
+                        onClick = { nullClicks++ },
+                        tooltip = null,
+                    )
+                    IconButton(
+                        icon = IconX,
+                        contentDescription = "空串按钮",
+                        onClick = { emptyClicks++ },
+                        tooltip = "",
+                    )
+                }
+            }
+        }
+        // 空 label 不包 Tooltip：没有气泡语义节点，手势层也不吞点击。
+        assertEquals(0, rule.onAllNodes(isPopup()).fetchSemanticsNodes().size)
+        rule.onNodeWithContentDescription("空值按钮").performClick()
+        rule.onNodeWithContentDescription("空串按钮").performClick()
+        assertEquals(1, nullClicks)
+        assertEquals(1, emptyClicks)
+    }
+
+    @Test
+    fun tooltipDoesNotChangeTouchBounds() {
+        rule.setContent {
+            NonTheme(mode = NonThemeMode.Light) {
+                Column {
+                    IconButton(
+                        icon = IconX,
+                        contentDescription = "带提示按钮",
+                        onClick = {},
+                        tooltip = "删除这一条",
+                    )
+                    IconButton(
+                        icon = IconX,
+                        contentDescription = "无提示按钮",
+                        onClick = {},
+                    )
+                }
+            }
+        }
+        val wrapped = rule.onNodeWithContentDescription("带提示按钮").getUnclippedBoundsInRoot()
+        val bare = rule.onNodeWithContentDescription("无提示按钮").getUnclippedBoundsInRoot()
+        assertEquals(bare.right - bare.left, wrapped.right - wrapped.left)
+        assertEquals(bare.bottom - bare.top, wrapped.bottom - wrapped.top)
+        assertEquals(44.dp, bare.right - bare.left, "md 档 44dp 触控下限不变")
     }
 
     @Test

@@ -139,12 +139,13 @@ private fun iconButtonPaletteOf(
 
 /**
  * 图标按钮（icon-only）：蓝本 IconButton 明确不承接 icon-only 场景，本组件补上这一
- * 原子缺口——统一尺寸 / active / danger / 焦点环，并把 [contentDescription] 设为必填
+ * 原子缺口——统一尺寸 / active / danger 视觉，并把 [contentDescription] 设为必填
  * （图标本身是装饰性的，没有无障碍名时读屏只剩「按钮」，design §4.1、IconButton.tsx:10）。
+ * 点击反馈走按压/悬停换色；焦点环属 D-1 键盘焦点策略，本件不挂（无文本输入语义）。
  *
  * 蓝本对照：`aria-label` 必填（IconButton.tsx:12）→ [contentDescription]；
  * `type="button"`（IconButton.tsx:39）在 Compose 无表单提交概念，不迁移；
- * `tooltip`（IconButton.tsx:16）自动包 Tooltip —— **本子任务不实现**（Tooltip 属子任务 7）。
+ * `tooltip`（IconButton.tsx:16）非空时自动包一层 [Tooltip]，空值则不挂气泡。
  *
  * @param icon 图标向量，取自 `non-ui-icons`（tint 由本组件按变体设定）。
  * @param contentDescription 无障碍名称（必填）。
@@ -153,6 +154,9 @@ private fun iconButtonPaletteOf(
  * @param variant 视觉变体，默认 [IconButtonVariant.Ghost]（IconButton.tsx:13）。
  * @param size 尺寸，默认 [IconButtonSize.Md]（IconButton.tsx:15）。
  * @param enabled 可用性；false 时视觉禁用且点击不派发。
+ * @param tooltip 可选提示文案；非空时自动包 [Tooltip]（无 Provider 前置要求，见 R6）。
+ *
+ * 参数超出 detekt 阈值是原生 icon-only 按钮属性逐项对齐的代价，入口不再拆分。
  */
 @Suppress("LongParameterList")
 @Composable
@@ -164,6 +168,7 @@ fun IconButton(
     variant: IconButtonVariant = IconButtonVariant.Ghost,
     size: IconButtonSize = IconButtonSize.Md,
     enabled: Boolean = true,
+    tooltip: String? = null,
 ) {
     val style = IconButtonStyles.resolve(variant, size, LocalNonColors.current, LocalNonRadius.current)
     // hover 与按压共用同一组 hover 色（蓝本 hover:* 在触屏上的等价交互是按压反馈）。
@@ -174,29 +179,37 @@ fun IconButton(
     val containerColor = (if (highlighted) style.hoverContainer else null) ?: style.container
     val contentColor = (if (highlighted) style.hoverContent else null) ?: style.content
 
-    Box(
-        modifier =
-            modifier
-                .size(style.size)
-                .clip(style.shape)
-                .then(if (containerColor != null) Modifier.background(containerColor, style.shape) else Modifier)
-                .alpha(if (enabled) 1f else DISABLED_ALPHA)
-                .semantics { this.contentDescription = contentDescription }
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                    enabled = enabled,
-                    role = Role.Button,
-                    onClick = onClick,
-                ),
-        contentAlignment = Alignment.Center,
-    ) {
-        // 图标是装饰性的（蓝本 aria-hidden）：无障碍名由按钮节点的 contentDescription 承载。
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(ICON_SIZE),
-        )
+    // 提示文案非空才包 Tooltip：空 label 时蓝本也是原样渲染 children，不产生额外语义节点。
+    val button: @Composable () -> Unit = {
+        Box(
+            modifier =
+                modifier
+                    .size(style.size)
+                    .clip(style.shape)
+                    .then(if (containerColor != null) Modifier.background(containerColor, style.shape) else Modifier)
+                    .alpha(if (enabled) 1f else DISABLED_ALPHA)
+                    .semantics { this.contentDescription = contentDescription }
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClick = onClick,
+                    ),
+            contentAlignment = Alignment.Center,
+        ) {
+            // 图标是装饰性的（蓝本 aria-hidden）：无障碍名由按钮节点的 contentDescription 承载。
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(ICON_SIZE),
+            )
+        }
+    }
+    if (tooltip.isNullOrEmpty()) {
+        button()
+    } else {
+        Tooltip(label = tooltip, content = button)
     }
 }
