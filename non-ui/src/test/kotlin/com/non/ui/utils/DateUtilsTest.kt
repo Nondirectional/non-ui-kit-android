@@ -247,6 +247,24 @@ class DateUtilsTest {
     }
 
     @Test
+    fun addMonthsRollsBackAcrossYearStart() {
+        assertEquals(YearMonthDay(2025, 12, 1), addMonths(2026, 1, -1))
+        assertEquals(YearMonthDay(2026, 1, 1), addMonths(2026, 8, -7))
+    }
+
+    @Test
+    fun addMonthsCarriesIntoNextYear() {
+        assertEquals(YearMonthDay(2027, 1, 1), addMonths(2026, 12, 1))
+        assertEquals(YearMonthDay(2027, 3, 1), addMonths(2026, 8, 7))
+    }
+
+    @Test
+    fun addMonthsSpansMultipleYearsBothWays() {
+        assertEquals(YearMonthDay(2028, 3, 1), addMonths(2026, 3, 24))
+        assertEquals(YearMonthDay(2023, 12, 1), addMonths(2026, 4, -28))
+    }
+
+    @Test
     fun presetRangeIncludesToday() {
         val today = todayInput()
         assertEquals(DateRange(today, today), presetRange(1))
