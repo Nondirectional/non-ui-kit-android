@@ -33,6 +33,11 @@ D9 规范：编码规范按 android / tokens / components / markdown 四层分�
 - [non-ui/src/main/kotlin/com/non/ui/components/Button.kt](non-ui/src/main/kotlin/com/non/ui/components/Button.kt) — 文本按钮：5 变体 × 2 尺寸走 ButtonStyles.resolve 纯函数查表；loading 内联 spinner 并强制禁用；md 档 44dp 触控下限。
 - [non-ui/src/main/kotlin/com/non/ui/components/InlineCode.kt](non-ui/src/main/kotlin/com/non/ui/components/InlineCode.kt) — 行内代码 chip（surfaceHover 底 + 等宽 + radius.sm）：提示文案里的命令/键名/占位符；代码块高亮不走它。
 - [non-ui/src/main/kotlin/com/non/ui/components/FormField.kt](non-ui/src/main/kotlin/com/non/ui/components/FormField.kt) — 表单字段包裹件：label + 可选必填红星 + 控件槽 + 错误/提示；error 取代 hint 且 liveRegion=Assertive。
+- [non-ui/src/main/kotlin/com/non/ui/components/Input.kt](non-ui/src/main/kotlin/com/non/ui/components/Input.kt) — 单行输入薄封装：`BasicTextField(state:)` + 自绘 border / padding（蓝本 Input.tsx:6 单条基础类串），不用 M3 TextField 的浮动标签；**边框取 `isFocused`（蓝本 `:focus`，任何来源的焦点都变 accent）**，焦点环取 `LocalInputModeManager` 的键盘模态（蓝本 `:focus-visible`）——两者均由 `internal/NonFocusable.kt` 派生（D-1）；占位文案 `clearAndSetSemantics` 不参与播报；控受控双入口共用 `internal/RememberSyncedTextFieldState.kt`（外部值变更会把光标移到末尾并清 IME 组词）。
+- [non-ui/src/main/kotlin/com/non/ui/components/Textarea.kt](non-ui/src/main/kotlin/com/non/ui/components/Textarea.kt) — 多行文本域：Normal（leading-relaxed ≈ 22.75dp）/ Dense（20dp，首行与 h-9 按钮行对齐）两档行高变体；不支持拖拽改高，行数由 minLines / maxLines 控制；边框/焦点/受控同步与 Input 同源。
+- [non-ui/src/main/kotlin/com/non/ui/components/Switch.kt](non-ui/src/main/kotlin/com/non/ui/components/Switch.kt) — 开关：M3 Switch 基座 + 样式表全量 token 换色；**尺寸走 M3 平台值 52×32dp**（M3 1.4.0 的轨道 token 是 private 不可外部覆写，蓝本 Web 尺寸 36×20 为平台适配有意偏差，已由实测 bounds 断言锁定，见子任务 7 的 D-8）。
+- [non-ui/src/main/kotlin/com/non/ui/components/Checkbox.kt](non-ui/src/main/kotlin/com/non/ui/components/Checkbox.kt) — 三态复选框：`TriState`（Checked / Unchecked / **Indeterminate**）表达蓝本 `checked: boolean | 'indeterminate'`，null 即半选；使用 M3 平台尺寸（实测 24dp，蓝本 16dp + 4dp 圆角为有意偏差），勾/横线颜色取 accent。
+- [non-ui/src/main/kotlin/com/non/ui/components/RadioGroup.kt](non-ui/src/main/kotlin/com/non/ui/components/RadioGroup.kt) — 单选组：`RadioGroup(value, onValueChange, options)`，**点击已选项不触发回调**（radio 语义不可取消）；组挂 `selectableGroup()`、选项整行 `selectable`（label 与圆圈等效点击）；无障碍名由 label 文本经 mergeDescendants 提供（不再另挂 contentDescription，避免同一文案读两遍）；默认纵向堆叠，`orientation = Horizontal` 可横排；组名缺省「单选组」。
 
 ### 看板
 
@@ -46,14 +51,20 @@ D9 规范：编码规范按 android / tokens / components / markdown 四层分�
 
 ### 通用交互与版式
 
-- [non-ui/src/main/kotlin/com/non/ui/components/IconButton.kt](non-ui/src/main/kotlin/com/non/ui/components/IconButton.kt) — icon-only 按钮：contentDescription 必填、Ghost/Active/Danger 三变体、Sm/Md 两尺寸（md=44dp 触控下限）；tooltip 待后续任务。
+- [non-ui/src/main/kotlin/com/non/ui/components/IconButton.kt](non-ui/src/main/kotlin/com/non/ui/components/IconButton.kt) — icon-only 按钮：contentDescription 必填、Ghost/Active/Danger 三变体、Sm/Md 两尺寸（md=44dp 触控下限）；`tooltip: String?` 非空时自动包 Tooltip（实现在 Tooltip.kt）。
 - [non-ui/src/main/kotlin/com/non/ui/components/NavItem.kt](non-ui/src/main/kotlin/com/non/ui/components/NavItem.kt) — 导航行：active → selected 语义 + accentSoft 底；图标槽；hover 走样式表 hover 色。
+- [non-ui/src/main/kotlin/com/non/ui/components/Disclosure.kt](non-ui/src/main/kotlin/com/non/ui/components/Disclosure.kt) — 折叠面板：受控 `open` + `onOpenChange` 与非受控双模式（open=null 走内部态，受控时 toggle 只回调不改自身）；Plain / Card 两变体（Card 带描边外壳 + 内容区 border-t 分隔）；`animateContentSize` 展开；`DisclosureLabels(expanded, collapsed)` 可覆盖；展开态 `stateDescription` 挂在 summary 的可点节点（`mergeDescendants`）上，chevron 为 `clearAndSetSemantics` 装饰。
+- [non-ui/src/main/kotlin/com/non/ui/components/ThemeToggle.kt](non-ui/src/main/kotlin/com/non/ui/components/ThemeToggle.kt) — 主题三态切换：**受控** `mode` + `onModeChange`（持久化交宿主，D-2），循环 Light → Dark → System，图标与 contentDescription 提示下一档；`ThemeToggleLabels` 四段文案可覆盖；无 CompositionLocal setter、无 storageKey 概念；穷尽 `when(mode)` 只做档位 → 图标/文案映射，已在暗色分支守卫白名单中放行（不解析系统明暗）。
+- [non-ui/src/main/kotlin/com/non/ui/components/JsonView.kt](non-ui/src/main/kotlin/com/non/ui/components/JsonView.kt) — JSON 只读视图：两空格缩进的自写序列化（不引 kotlinx.serialization，**只支持 Map / Iterable / Array / 标量**，其余降级为裸 `toString()`）；控制符走 `\u00xx` 转义、整数与小数归一（`1.0` → `1`）、非有限浮点 → `null`；**循环引用与一次性 Iterator 都不抛错**；label / tag 槽；SelectionContainer 可选中复制；maxHeight 默认 192dp，**外框在滚动容器外侧**（滚动不丢边框）。
+- [non-ui/src/main/kotlin/com/non/ui/components/SplitPane.kt](non-ui/src/main/kotlin/com/non/ui/components/SplitPane.kt) — 可拖拽左右分栏：`ratio` 受控（null 时用 defaultRatio 内部态，钳制在 min/maxRatio）；←/→ 步进 2%、Home/End 到边界并回调；拖拽按容器宽度换算比例；自建两趟 `Layout` 让分隔线随较高一栏满高（不用 `IntrinsicSize.Min`：对 LazyColumn / DiffView 等子组合会抛异常），两栏 `clipToBounds`；M3 无 separator Role，语义走 `separatorLabel` + `valueLabel(percent)` + `ProgressBarRangeInfo(min%..max%)`。
+- [non-ui/src/main/kotlin/com/non/ui/components/DiffView.kt](non-ui/src/main/kotlin/com/non/ui/components/DiffView.kt) — 行级 diff 视图（渲染层）：复用 `DiffLines.diffLines(a, b)`，del/add/ctx 三档语义色，删除行排在新增行之前；超过 `maxLines`（默认 `MAX_RENDER_LINES`=300）时**提示行作为 LazyColumn 末项**追加（不会被压成 0 高），`DiffViewLabels` 可覆盖；外层 `SelectionContainer` 可整段复制；行标记 `clearAndSetSemantics` 不参与播报；空行渲染占位符防行高塌陷；需宿主给有界高度，不要放进 `verticalScroll` 父容器。
 
 ### 反馈与浮层
 
 - [non-ui/src/main/kotlin/com/non/ui/components/Dot.kt](non-ui/src/main/kotlin/com/non/ui/components/Dot.kt) — 8dp 危险色圆点；无障碍名由 label 承载（蓝本 sr-only 等价）。
 - [non-ui/src/main/kotlin/com/non/ui/components/StatusDot.kt](non-ui/src/main/kotlin/com/non/ui/components/StatusDot.kt) — 8dp 三态指示点（On 实心 success / Off 实心 fgSubtle / Unknown 空心描边）；label 承载语义。
 - [non-ui/src/main/kotlin/com/non/ui/components/Banner.kt](non-ui/src/main/kotlin/com/non/ui/components/Banner.kt) — inline 常驻提示条：Info/Warning/Danger 查表（soft 底 + 前置图标 Info/AlertTriangle/X），Warning/Danger → liveRegion=Assertive；与 toast 的瞬时提示互补。
+- [non-ui/src/main/kotlin/com/non/ui/components/Tooltip.kt](non-ui/src/main/kotlin/com/non/ui/components/Tooltip.kt) — 全站唯一提示气泡：M3 TooltipBox + PlainTooltip（函数级 `@OptIn`，不传染调用方）；反色气泡 fg 底 / bg 字，四方位（Top/Bottom/Left/Right，默认 Top）；**label 为空时不挂气泡**（用 `isPopup()` 计数断言的真契约）；有意差异：① 无 TooltipProvider 前置要求（Compose 无 Context 约束），② 蓝本 `focusin` 显示气泡在 M3 `handleGestures` 下不存在，只剩长按 / 悬停两条路径。
 
 ## 图标
 
