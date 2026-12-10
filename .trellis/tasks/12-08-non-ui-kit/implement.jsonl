@@ -1,5 +1,0 @@
-{"file": ".trellis/tasks/12-08-non-ui-kit/research/react-blueprint-inventory.md", "reason": "蓝本事实清单：22 token 取值 / 38 组件难度分布 / 跨组件约定证据（file:line）"}
-{"file": ".trellis/tasks/12-08-non-ui-kit/research/compose-builtin-capabilities.md", "reason": "Compose BOM 2026.12.00 / material3 1.5.0 能力盘点：逐组件 ✅🟡❌ 基座选择、AGP≥8.10、Robolectric 4.16+、maven-publish 配置"}
-{"file": ".trellis/tasks/12-08-non-ui-kit/research/high-difficulty-components.md", "reason": "9 个高难度件的行为契约（测试 file:line）+ Compose 重建要点 + §11.3 公共件抽取清单"}
-{"file": ".trellis/tasks/12-08-non-ui-kit/design.md", "reason": "技术设计总纲：模块图 / 令牌双轨 / D8 API 形态 / 逐组件基座 / 测试分层 / 守卫测试"}
-{"file": ".trellis/tasks/12-08-non-ui-kit/implement.md", "reason": "16 个子任务的排序、产出、验证命令、依赖关系"}

@@ -1,4 +1,0 @@
-{"file": ".trellis/tasks/12-08-non-ui-kit/design.md", "reason": "§3 API 形态约定 + §5.3 五条守卫测试是 check 的依据"}
-{"file": ".trellis/tasks/12-08-non-ui-kit/research/high-difficulty-components.md", "reason": "各组件行为契约的权威清单（蓝本测试 file:line），check 时逐条核对是否平移"}
-{"file": ".trellis/tasks/12-08-non-ui-kit/research/compose-builtin-capabilities.md", "reason": "核对实现是否用了已被 deprecate 的 API（value/onValueChange）、实验注解是否 @OptIn 隔离"}
-{"file": ".trellis/tasks/12-08-non-ui-kit/implement.md", "reason": "§1 全局验证命令 + §4 集成检查点"}

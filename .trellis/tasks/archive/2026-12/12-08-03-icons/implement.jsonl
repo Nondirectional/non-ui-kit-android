@@ -1,3 +1,0 @@
-{"file": ".trellis/tasks/12-08-non-ui-kit/design.md", "reason": "§4.8 图标迁移（Builder 模板/tint 约定）+ §5.3 守卫测试"}
-{"file": ".trellis/spec/android/testing.md", "reason": "Robolectric SDK 36 前置 + junit4.v2 createComposeRule 约定"}
-{"file": ".trellis/spec/tokens/token-naming.md", "reason": "SourceGuard 白名单机制与相对路径匹配模式（R3 要改它）"}

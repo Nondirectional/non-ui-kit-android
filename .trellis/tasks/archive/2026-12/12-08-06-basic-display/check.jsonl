@@ -1,3 +1,0 @@
-{"file": ".trellis/tasks/12-08-non-ui-kit/design.md", "reason": "§3.2 样式对象纪律 + §5.3 完整性守卫核对"}
-{"file": ".trellis/spec/android/kotlin-style.md", "reason": "KDoc 纪律核对"}
-{"file": ".trellis/spec/components/popups.md", "reason": "公共件现状（IconButton 等不依赖 internal 件，确认边界）"}

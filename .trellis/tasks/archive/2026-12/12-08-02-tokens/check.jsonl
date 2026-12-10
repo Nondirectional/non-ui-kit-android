@@ -1,2 +1,0 @@
-{"file": ".trellis/tasks/12-08-non-ui-kit/design.md", "reason": "§5.3 守卫测试是 check 的核心依据；§2.2 toM3 必须全字段来自 NonColors"}
-{"file": ".trellis/spec/android/kotlin-style.md", "reason": "KGP 2.4 compilerOptions + KDoc 纪律"}

@@ -1,2 +1,0 @@
-{"file": ".trellis/tasks/12-08-non-ui-kit/design.md", "reason": "§1.1 版本基线表 + 模块图 + §1.2 包结构；§5 测试分层；§8 maven-publish"}
-{"file": ".trellis/tasks/12-08-non-ui-kit/research/compose-builtin-capabilities.md", "reason": "§A 基座版本（BOM/AGP/Robolectric/JDK）+ §D2 maven-publish AAR 配置 + §D3 ktlint/detekt 插件版本"}

@@ -1,5 +1,0 @@
-{"file": ".trellis/tasks/12-08-non-ui-kit/design.md", "reason": "§3.1 纯受控 / §3.2 样式对象与 resolve 纯函数 / §3.4 无障碍映射 / §4.1–4.3 逐件基座 / §5.3 样式表完整性守卫（本任务首次落地）"}
-{"file": ".trellis/tasks/12-08-non-ui-kit/research/react-blueprint-inventory.md", "reason": "12 件的蓝本 API/测试摘要与跨组件约定（§2 难度分布 / §3 约定）"}
-{"file": ".trellis/spec/components/style-objects.md", "reason": "样式对象范式（骨架待本任务回填，先看占位结构）"}
-{"file": ".trellis/spec/android/testing.md", "reason": "Robolectric 约定 + 三守卫规则 + Compose 测试写法"}
-{"file": ".trellis/spec/tokens/token-naming.md", "reason": "取色纪律：组件只走 LocalNonColors，颜色字面量禁令"}
