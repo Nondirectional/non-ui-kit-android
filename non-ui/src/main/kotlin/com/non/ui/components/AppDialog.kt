@@ -53,7 +53,7 @@ enum class DialogWidth { Sm, Md, Lg, Xl }
  * [scrim] = bg-overlay、[container] = bg-surface、[content] = text-fg、
  * [shape] = rounded-lg、[titleStyle] = text-base font-semibold、[bodyStyle] = text-sm。
  */
-data class AppDialogStyle(
+internal data class AppDialogStyle(
     val scrim: Color,
     val container: Color,
     val content: Color,
@@ -62,8 +62,8 @@ data class AppDialogStyle(
     val bodyStyle: TextStyle,
 )
 
-/** 有宽度变体，按 R8 约定样式对象对外公开；纯函数供 dp 守卫断言。 */
-object AppDialogStyles {
+/** 无视觉变体（宽度档只是尺寸参数，不进样式表），按 R8 约定 internal；纯函数供 dp 守卫断言。 */
+internal object AppDialogStyles {
     fun resolve(
         colors: NonColors,
         radius: NonRadius = NonRadius(),

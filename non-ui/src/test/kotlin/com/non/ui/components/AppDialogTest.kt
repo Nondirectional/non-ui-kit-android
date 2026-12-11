@@ -282,6 +282,27 @@ class AppDialogTest {
         }
     }
 
+    @Test
+    fun defaultWidthIsMd() {
+        // 不传 width：默认档必须是 Md（448dp 或屏宽−32dp）。默认值改成 Lg/Xl 这条立刻红。
+        rule.setContent {
+            NonTheme(mode = NonThemeMode.Light) {
+                AppDialog(open = true, onOpenChange = {}, title = TITLE, content = { Text(BODY) })
+            }
+        }
+        val scrim = rule.onNodeWithTag(APP_DIALOG_SCRIM_TAG).getUnclippedBoundsInRoot()
+        val panel = rule.onNodeWithTag(APP_DIALOG_PANEL_TAG).getUnclippedBoundsInRoot()
+        val screen = scrim.right - scrim.left
+        assertEquals(
+            minOf(448.dp, screen - 32.dp).value,
+            (panel.right - panel.left).value,
+            "默认档应为 Md（448dp 或屏宽−32dp）",
+        )
+        val panelCenter = (panel.left + panel.right) / 2f
+        val scrimCenter = (scrim.left + scrim.right) / 2f
+        assertTrue(kotlin.math.abs(panelCenter.value - scrimCenter.value) < 1f, "面板应水平居中")
+    }
+
     private fun setDialog(
         open: Boolean = true,
         width: DialogWidth = DialogWidth.Md,

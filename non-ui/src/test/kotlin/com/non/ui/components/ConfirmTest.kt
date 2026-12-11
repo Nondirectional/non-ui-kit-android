@@ -21,6 +21,8 @@ import com.non.ui.testutil.toComposeColorSet
 import com.non.ui.theme.NonTheme
 import com.non.ui.theme.toComposeColor
 import com.non.ui.tokens.NonThemeMode
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.junit.Rule
 import org.junit.Test
@@ -120,6 +122,35 @@ class ConfirmTest {
         rule.waitUntil(5_000) { results.size == 2 }
         assertEquals(listOf(false, true), results)
         rule.onNodeWithTag(APP_DIALOG_PANEL_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun hostRemovalResolvesPendingConfirmWithFalse() {
+        // 必锁契约「deferred 不泄漏」：宿主离开组合时挂起的 confirm 必须以 false 结算。
+        // 调用方协程故意用组合外的 scope —— 组合内 scope 会随宿主一起被取消，
+        // 那样 await 之后的代码根本不执行，测不出「有没有漏 resolve」。
+        val results = mutableListOf<Boolean>()
+        val hostVisible = mutableStateOf(true)
+        val callerScope = CoroutineScope(Dispatchers.Unconfined)
+        lateinit var api: ConfirmApi
+        rule.setContent {
+            NonTheme(mode = NonThemeMode.Light) {
+                if (hostVisible.value) {
+                    NonConfirmHost {
+                        api = rememberConfirm()
+                        Button(
+                            text = "open",
+                            onClick = { callerScope.launch { results.add(api.confirm(ConfirmRequest(TITLE))) } },
+                        )
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("open").performClick()
+        rule.onNodeWithText(TITLE).assertIsDisplayed()
+        rule.runOnIdle { hostVisible.value = false }
+        rule.waitForIdle()
+        assertEquals(listOf(false), results, "宿主移除时挂起的 confirm 应以 false 结算，不能永远挂着")
     }
 
     @Test
