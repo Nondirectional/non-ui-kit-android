@@ -71,8 +71,9 @@ internal object ConfirmStyles {
 
 /**
  * 测试观测用的语义标记：确认按钮当前是 primary 还是 danger-solid。
- * 自定义 key 不进无障碍播报，只让「danger=true → 红按钮」在 Robolectric 下能真断言
- * （与 NonFocusable.FocusRingApplied 同一范式）。
+ * 自定义 key 不进无障碍播报。
+ * **证明边界**：它只验证 `danger → variant` 的取值映射（variant 选择写错会红）；
+ * Button 的样式表本身由 ButtonTest 的守卫覆盖，Robolectric 下无法断言填充像素。
  */
 internal val ConfirmButtonVariant = SemanticsPropertyKey<ButtonVariant>("NonConfirmButtonVariant")
 
@@ -104,7 +105,6 @@ private val DESCRIPTION_SIZE = 14.sp
  */
 @Composable
 fun NonConfirmHost(
-    modifier: Modifier = Modifier,
     labels: ConfirmLabels = ConfirmLabels.Default,
     content: @Composable () -> Unit,
 ) {
@@ -135,7 +135,6 @@ fun NonConfirmHost(
                         )
                     }
                 },
-                modifier = modifier,
                 width = DialogWidth.Sm,
                 footer = {
                     Button(

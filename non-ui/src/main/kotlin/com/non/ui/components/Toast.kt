@@ -237,11 +237,15 @@ private fun ToastRow(
                 .clip(style.shape)
                 .border(BORDER_WIDTH, style.borderColor, style.shape)
                 .background(style.container)
-                .clickable(role = Role.Button, onClick = { controller.dismiss(item.id) })
-                .padding(horizontal = TOAST_PADDING_H, vertical = TOAST_PADDING_V)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = dismissLabel,
+                    onClick = { controller.dismiss(item.id) },
+                ).padding(horizontal = TOAST_PADDING_H, vertical = TOAST_PADDING_V)
                 .semantics {
+                    // 只挂 liveRegion：消息文本由子 Text 承担；contentDescription 写在这里会盖掉
+                    // 文本，Assertive 播报就只剩「关闭提示」。关闭提示走 clickable 的 onClickLabel。
                     liveRegion = style.liveRegion
-                    contentDescription = dismissLabel
                 }.testTag(toastTag(item.id)),
         verticalAlignment = Alignment.CenterVertically,
     ) {

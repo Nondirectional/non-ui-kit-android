@@ -11,9 +11,11 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.non.ui.icons.IconAlertTriangle
@@ -100,7 +102,7 @@ class ToastTest {
         setHost()
         fire("fire-error")
         rule.onNodeWithText(ERROR).assertExists()
-        rule.onNodeWithContentDescription("关闭提示", useUnmergedTree = true).performClick()
+        rule.onNodeWithText(ERROR).performClick()
         rule.onNodeWithText(ERROR).assertDoesNotExist()
     }
 
@@ -123,6 +125,14 @@ class ToastTest {
             "多条 Toast 顶部居中：两条中心线 $centerA / $centerB 应重合",
         )
         assertTrue(boundsA.top < successBounds.top, "后发的 Toast 应叠在下方：$boundsA / $successBounds")
+        // 「顶部」：容器贴着屏顶（把 contentAlignment 改成 BottomCenter 这条会红）。
+        val container = rule.onNodeWithTag(TOAST_CONTAINER_TAG).getUnclippedBoundsInRoot()
+        assertTrue(container.top.value < 64f, "Toast 容器应贴顶（top=${container.top}）")
+        // 「居中」：容器水平中心 == 屏幕水平中心。
+        val root = rule.onNode(isRoot()).getUnclippedBoundsInRoot()
+        val containerCenter = ((container.left + container.right) / 2f).value
+        val screenCenter = ((root.left + root.right) / 2f).value
+        assertTrue(kotlin.math.abs(containerCenter - screenCenter) < 1f, "容器应水平居中")
     }
 
     @Test
@@ -203,7 +213,10 @@ class ToastTest {
         setHost(labels = ToastLabels(error = "网络异常", dismiss = "收起"))
         fire("fire-default")
         rule.onNodeWithText("网络异常").assertIsDisplayed()
-        rule.onNodeWithContentDescription("收起").assertHasClickAction()
+        // 关闭语义在 clickable 的 onClickLabel 上（不是 contentDescription）：
+        // 断言条目本身仍可点，且消息文本没有被 contentDescription 盖掉。
+        rule.onNodeWithText("网络异常").assertHasClickAction()
+        rule.onAllNodesWithContentDescription("收起").assertCountEquals(0)
     }
 
     private fun setHost(labels: ToastLabels = ToastLabels.Default) {
