@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -52,6 +53,7 @@ import com.non.ui.theme.toComposeColor
 import com.non.ui.tokens.NonColors
 import com.non.ui.tokens.NonRadius
 import com.non.ui.utils.MonthCell
+import com.non.ui.utils.addMonths
 import com.non.ui.utils.buildMonthMatrix
 import com.non.ui.utils.parseDateInput
 import com.non.ui.utils.todayInput
@@ -112,6 +114,7 @@ internal data class CalendarPanelStyle(
     val cellShape: Shape,
     val headerTextStyle: TextStyle,
     val dayTextStyle: TextStyle,
+    val weekdayTextStyle: TextStyle,
     val footerTextStyle: TextStyle,
 )
 
@@ -140,6 +143,7 @@ internal object CalendarPanelStyles {
             cellShape = RoundedCornerShape(radius.sm.dp),
             headerTextStyle = typography.sans.copy(fontSize = HEADER_SIZE),
             dayTextStyle = typography.mono.copy(fontSize = DAY_SIZE),
+            weekdayTextStyle = typography.sans.copy(fontSize = WEEKDAY_SIZE),
             footerTextStyle = typography.sans.copy(fontSize = FOOTER_SIZE),
         )
 }
@@ -161,8 +165,8 @@ internal const val CALENDAR_PANEL_TAG = "non-calendar-panel"
 /** 周七列表头的可寻址 testTag（D-7 桶③：周一起始靠实测列位置断言）。 */
 internal const val WEEKDAY_TAG = "non-weekday"
 
-/** 蓝本 w-64 = 256px，1 Tailwind 单位 = 4px。 */
-private val PANEL_WIDTH = 256.dp
+/** 蓝本 w-64 = 256px，1 Tailwind 单位 = 4px（DateTimePicker 的时间行块同源共用）。 */
+internal val PANEL_WIDTH = 256.dp
 
 /** 蓝本 h-8 w-8 的日期格 / h-7 的表头 / ring-1 / px-1 的导航间距。 */
 private val CELL_SIZE = 32.dp
@@ -173,14 +177,15 @@ private val GRID_GAP = 4.dp
 /** 蓝本 disabled:opacity-40。 */
 private const val DISABLED_ALPHA = 0.4f
 
-/** 跨年翻月的月份边界（蓝本 goPrev / goNext）。 */
-private const val FIRST_MONTH = 1
-private const val LAST_MONTH = 12
-
-/** 蓝本 text-sm / text-xs。 */
+/** 蓝本 text-sm / text-xs（跨年翻月的进位实现已收口到 DateUtils.addMonths）。 */
 private val HEADER_SIZE = 14.sp
 private val DAY_SIZE = 14.sp
+private val WEEKDAY_SIZE = 12.sp
 private val FOOTER_SIZE = 12.sp
+
+/** 蓝本底栏按钮 `rounded-sm px-2 py-1`（px = 8dp、py = 4dp，原先的 4/2dp 只有蓝本一半）。 */
+private val FOOTER_BTN_PADDING_HORIZONTAL = 8.dp
+private val FOOTER_BTN_PADDING_VERTICAL = 4.dp
 
 /** 初始展示月：有值取选中值所在月，无值取今天（全部走 DateUtils，不另写日期运算）。 */
 private fun defaultViewMonth(value: String): CalendarMonth {
@@ -227,20 +232,17 @@ fun CalendarPanel(
             view,
             labels,
             style,
+            // 翻月进位走 DateUtils.addMonths（R6：组件内不自写日期运算）。
             onPrev = {
                 view =
-                    if (view.m == FIRST_MONTH) {
-                        CalendarMonth(view.y - 1, LAST_MONTH)
-                    } else {
-                        CalendarMonth(view.y, view.m - 1)
+                    with(addMonths(view.y, view.m, -1)) {
+                        CalendarMonth(y, m)
                     }
             },
             onNext = {
                 view =
-                    if (view.m == LAST_MONTH) {
-                        CalendarMonth(view.y + 1, FIRST_MONTH)
-                    } else {
-                        CalendarMonth(view.y, view.m + 1)
+                    with(addMonths(view.y, view.m, 1)) {
+                        CalendarMonth(y, m)
                     }
             },
         )
@@ -313,7 +315,13 @@ private fun WeekdayRow(
                 modifier = Modifier.weight(1f).testTag("$WEEKDAY_TAG-$index"),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, color = style.weekdayText, style = style.footerTextStyle)
+                // 列序契约由 testTag + 布局位置锁死（周一起始）；文字保留语义
+                // （读屏要能念出「一…日」，文案可经 labels.weekdays 覆盖）。
+                Text(
+                    label,
+                    color = style.weekdayText,
+                    style = style.weekdayTextStyle,
+                )
             }
         }
     }
@@ -359,7 +367,8 @@ private fun DayCell(
                 .semantics {
                     contentDescription = labels.dayLabel(cell.y, cell.m, cell.d)
                     selected = isSelected
-                    stateDescription = dayStateDescription(isSelected, isToday, labels)
+                    // 非今天非选中不设置 stateDescription，避免读屏播报空串。
+                    dayStateDescription(isSelected, isToday, labels)?.let { stateDescription = it }
                 },
         contentAlignment = Alignment.Center,
     ) {
@@ -374,20 +383,26 @@ private fun DayCell(
                     style.dayText
                 },
             style = style.dayTextStyle,
+            // 日期文本并进父节点的 contentDescription 播报（蓝本 button 自文本），
+            // 子 Text 不再单独成节点，避免读屏双读；测试走 contentDescription 匹配不受影响。
+            modifier = Modifier.clearAndSetSemantics { },
         )
     }
 }
 
-/** 日期格状态播报：选中与今天可同时成立，按"先今天后选中"拼接。 */
+/**
+ * 日期格状态播报：选中与今天可同时成立，按“先今天后选中”拼接；两者都不是时返回 null
+ * （调用方不设置该属性，而不是写入空串）。
+ */
 private fun dayStateDescription(
     isSelected: Boolean,
     isToday: Boolean,
     labels: DatePickerLabels,
-): String =
+): String? =
     buildList {
         if (isToday) add(labels.today)
         if (isSelected) add(labels.selectedState)
-    }.joinToString("，")
+    }.joinToString("，").ifEmpty { null }
 
 /** 底部快捷行：清除在左、今天在右；今天的禁用条件与日期格同一套 min/max 判定。 */
 @Suppress("LongParameterList", "LongMethod")
@@ -418,7 +433,7 @@ private fun FooterRow(
                 modifier =
                     Modifier
                         .clickable(role = Role.Button, onClick = onClear)
-                        .padding(horizontal = GRID_GAP, vertical = GRID_GAP / 2),
+                        .padding(horizontal = FOOTER_BTN_PADDING_HORIZONTAL, vertical = FOOTER_BTN_PADDING_VERTICAL),
             )
             Spacer(Modifier.weight(1f))
         }
@@ -432,7 +447,7 @@ private fun FooterRow(
                     Modifier
                         .alpha(if (todayDisabled) style.disabledAlpha else 1f)
                         .clickable(enabled = !todayDisabled, role = Role.Button) { onPick(today) }
-                        .padding(horizontal = GRID_GAP, vertical = GRID_GAP / 2),
+                        .padding(horizontal = FOOTER_BTN_PADDING_HORIZONTAL, vertical = FOOTER_BTN_PADDING_VERTICAL),
             )
         }
     }

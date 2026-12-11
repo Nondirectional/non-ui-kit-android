@@ -22,3 +22,10 @@ fun <T> expectValue(
     key: SemanticsPropertyKey<T>,
     value: T,
 ): SemanticsMatcher = SemanticsMatcher.expectValue(key, value)
+
+/**
+ * 期望节点未设置 StateDescription 语义属性（对应「属性不存在」而非「属性为空串」）。
+ * 库里只有 hasStateDescription(String)（空串也匹配已设置的属性），无法表达这个断言。
+ */
+fun hasNoStateDescription(): SemanticsMatcher =
+    SemanticsMatcher("has no StateDescription") { node -> !node.config.contains(SemanticsProperties.StateDescription) }

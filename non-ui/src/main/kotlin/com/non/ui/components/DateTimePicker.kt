@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -276,49 +277,60 @@ fun DateTimePicker(
             onDismissRequest = { open = false },
             modifier = Modifier.semantics { contentDescription = labels.panel },
         ) {
-            CalendarPanel(
-                value = datePart,
-                onPick = { date -> onChange("${date}T$shownTime") },
-                labels = labels.calendar,
-            )
-            Spacer(Modifier.height(ROW_GAP))
-            Box(Modifier.fillMaxWidth().height(BORDER_WIDTH).background(style.divider))
-            Spacer(Modifier.height(ROW_GAP))
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .semantics { this[TimeRowStyleKey] = style },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(labels.time, color = style.labelText, style = style.labelTextStyle)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TimeField(
-                        value = if (hasTime) shownTime.take(2) else "",
-                        placeholder = DEFAULT_TIME.take(2),
-                        label = labels.hour,
-                        max = MAX_HOUR,
-                        onCommit = { hour ->
-                            val next = "$hour:${shownTime.drop(MINUTE_START)}"
-                            timeDraft = next
-                            if (datePart.isNotEmpty()) onChange("${datePart}T$next")
-                        },
-                        style = style,
-                    )
-                    Text(":", color = style.labelText, style = style.fieldTextStyle)
-                    TimeField(
-                        value = if (hasTime) shownTime.drop(MINUTE_START) else "",
-                        placeholder = DEFAULT_TIME.drop(MINUTE_START),
-                        label = labels.minute,
-                        max = MAX_MINUTE,
-                        onCommit = { minute ->
-                            val next = "${shownTime.take(2)}:$minute"
-                            timeDraft = next
-                            if (datePart.isNotEmpty()) onChange("${datePart}T$next")
-                        },
-                        style = style,
-                    )
+            // 整块限宽到面板宽：NonPopup 容器是 wrapContentSize，时间行不锁宽会被
+            // Row(SpaceBetween) + fillMaxWidth 撑到「窗口宽 - 弹层内距」，与 256dp 的
+            // CalendarPanel 错位（标签贴左缘、字段贴右缘）。宽度契约由本组件自己兑。
+            Column(modifier = Modifier.width(PANEL_WIDTH)) {
+                CalendarPanel(
+                    value = datePart,
+                    onPick = { date -> onChange("${date}T$shownTime") },
+                    labels = labels.calendar,
+                )
+                Spacer(Modifier.height(ROW_GAP))
+                Box(Modifier.fillMaxWidth().height(BORDER_WIDTH).background(style.divider))
+                Spacer(Modifier.height(ROW_GAP))
+                Row(
+                    modifier =
+                        Modifier
+                            .width(PANEL_WIDTH)
+                            .semantics { this[TimeRowStyleKey] = style },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(labels.time, color = style.labelText, style = style.labelTextStyle)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TimeField(
+                            value = if (hasTime) shownTime.take(2) else "",
+                            placeholder = DEFAULT_TIME.take(2),
+                            label = labels.hour,
+                            max = MAX_HOUR,
+                            onCommit = { hour ->
+                                val next = "$hour:${shownTime.drop(MINUTE_START)}"
+                                timeDraft = next
+                                if (datePart.isNotEmpty()) onChange("${datePart}T$next")
+                            },
+                            style = style,
+                        )
+                        // 冒号纯装饰（蓝本 span aria-hidden），清掉语义避免读屏播报冒号。
+                        Text(
+                            ":",
+                            color = style.labelText,
+                            style = style.fieldTextStyle,
+                            modifier = Modifier.clearAndSetSemantics { },
+                        )
+                        TimeField(
+                            value = if (hasTime) shownTime.drop(MINUTE_START) else "",
+                            placeholder = DEFAULT_TIME.drop(MINUTE_START),
+                            label = labels.minute,
+                            max = MAX_MINUTE,
+                            onCommit = { minute ->
+                                val next = "${shownTime.take(2)}:$minute"
+                                timeDraft = next
+                                if (datePart.isNotEmpty()) onChange("${datePart}T$next")
+                            },
+                            style = style,
+                        )
+                    }
                 }
             }
         }

@@ -127,7 +127,23 @@ fun buildMonthMatrix(
     return rows
 }
 
-/** 日期 + 'HH:mm'：datetime-local 的 value 形状拆出来的两部分。 */
+/**
+ * 年月（1 基）加减 N 月：日固定 1 日，月越界由 java.time 进位到年（蓝本 goPrev/goNext 的
+ * `m === 1 ? {y: y-1, m: 12}` 分支收口于此，组件层不再自写进位）。
+ * 例：addMonths(2026, 1, -1) → 2025 年 12 月；addMonths(2026, 12, 1) → 2027 年 1 月。
+ */
+fun addMonths(
+    year: Int,
+    month: Int,
+    delta: Int,
+): YearMonthDay {
+    val moved = LocalDate.of(year, 1, 1).plusMonths(month - 1L).plusMonths(delta.toLong())
+    return YearMonthDay(moved.year, moved.monthValue, 1)
+}
+
+/**
+ * 日期 + 'HH:mm'：datetime-local 的 value 形状拆出来的两部分。
+ */
 data class DateTimeParts(
     val date: String,
     val time: String,

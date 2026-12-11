@@ -10,6 +10,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -17,7 +18,9 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -27,8 +30,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.non.ui.internal.FocusRingApplied
-import com.non.ui.internal.NonFocusState
-import com.non.ui.internal.inputBorderColor
 import com.non.ui.testutil.FakeInputModeManager
 import com.non.ui.testutil.NonTestPalette
 import com.non.ui.testutil.expectValue
@@ -48,6 +49,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -223,6 +225,93 @@ class DateTimePickerTest {
     }
 
     @Test
+    fun timeInputFiltersNonDigitsOnBlur() {
+        setHarness("2026-08-19T14:30")
+        open("2026-08-19 14:30")
+        val hour = rule.onNodeWithContentDescription("小时")
+        hour.performTextClearance()
+        hour.performTextInput("a9b")
+        rule.onNodeWithContentDescription("分钟").performClick()
+        rule.waitForIdle()
+        // 非数字被过滤后只剩 9，补零提交 09；删掉 inputTransformation 这条会红。
+        rule.onNodeWithText("2026-08-19 09:30").assertExists()
+    }
+
+    @Test
+    fun timeInputTruncatesToTwoDigits() {
+        setHarness("2026-08-19T14:30")
+        open("2026-08-19 14:30")
+        val minute = rule.onNodeWithContentDescription("分钟")
+        minute.performTextClearance()
+        minute.performTextInput("123")
+        rule.onNodeWithContentDescription("小时").performClick()
+        rule.waitForIdle()
+        // 第三位被截断，只剩 12；去掉 take(TIME_DIGITS) 截断这条会红。
+        rule.onNodeWithText("2026-08-19 14:12").assertExists()
+    }
+
+    @Test
+    fun emptyStartShowsPlaceholdersWithClearedSemantics() {
+        setHarness()
+        open()
+        rule.onNodeWithTag(CALENDAR_PANEL_TAG).assertExists()
+        // 未触碰时间行时字段为空、由占位串补位（hasTime 改成恒 true 这条会红）。
+        rule.onNodeWithContentDescription("小时").assertTextEquals("")
+        rule.onNodeWithContentDescription("分钟").assertTextEquals("")
+        // 占位被 clearAndSetSemantics 清了语义（对应蓝本 DOM placeholder 不进语义树）：
+        // 合并树 / 未合并树都必须查不到，属性级不存在的断言才能红。
+        rule.onAllNodesWithText("09").assertCountEquals(0)
+        rule.onAllNodesWithText("00").assertCountEquals(0)
+    }
+
+    @Test
+    fun parentReplacingValueKeepsTimeDraft() {
+        val valueState = mutableStateOf("2026-08-19T14:30")
+        rule.setContent {
+            NonTheme(mode = NonThemeMode.Light) {
+                DateTimePicker(value = valueState.value, onChange = { valueState.value = it })
+            }
+        }
+        open("2026-08-19 14:30")
+        val hour = rule.onNodeWithContentDescription("小时")
+        hour.performTextClearance()
+        hour.performTextInput("10")
+        rule.onNodeWithContentDescription("分钟").performClick()
+        rule.waitForIdle()
+        assertEquals("2026-08-19T10:30", valueState.value)
+        rule.runOnIdle { valueState.value = "2026-09-05T21:15" }
+        rule.waitForIdle()
+        // 触发器展示的永远是父级 value（草稿只作用于「下一次选日期」）。
+        rule.onNodeWithText("2026-09-05 21:15").assertExists()
+        // 已拍板偏差③（与蓝本 DateTimePicker.tsx:129-131 同源）：LaunchedEffect 只在
+        // value 为空时撤销草稿，父级换成另一个非空时间时 timeDraft 仍是 10:30 →
+        // 下一次选日期会带出过期时段。本用例把这个已知行为锁成文档，不是认可它；
+        // 修复时同步改这里。
+        rule.onNodeWithTag(CALENDAR_PANEL_TAG).assertExists()
+        rule.onNodeWithContentDescription("2026年8月20日").performClick()
+        rule.waitForIdle()
+        assertEquals("2026-08-20T10:30", valueState.value, "过期草稿仍在：这就是偏差③")
+    }
+
+    @Test
+    fun timeRowMatchesPanelWidthAndLeftEdge() {
+        setHarness("2026-08-19T14:30")
+        open("2026-08-19 14:30")
+        val panel = rule.onNodeWithTag(CALENDAR_PANEL_TAG).getUnclippedBoundsInRoot()
+        val timeRow =
+            rule
+                .onNode(SemanticsMatcher.keyIsDefined(TimeRowStyleKey))
+                .getUnclippedBoundsInRoot()
+        // 时间行锁定在面板宽：恢复 fillMaxWidth 会被 NonPopup(wrapContentSize) 撑到
+        // 「窗口宽 - 弹层内距」，这条立刻红。
+        assertEquals(PANEL_WIDTH, timeRow.right - timeRow.left, "时间行必须与 256dp 面板同宽，不得吃满弹层宽度")
+        assertTrue(
+            abs(timeRow.left.value - panel.left.value) < 2f,
+            "时间行左缘应与面板对齐：row=${timeRow.left} panel=${panel.left}",
+        )
+    }
+
+    @Test
     fun timeFieldUsesBlueprintWidthAndKeyboardFocusRing() {
         rule.setContent {
             CompositionLocalProvider(
@@ -238,12 +327,9 @@ class DateTimePickerTest {
         hour.assertWidthIsEqualTo(48.dp)
         hour.performClick()
         hour.assertIsFocused()
+        // 焦点环仅在键盘模态生效；令牌映射已由 styleTableColorsAreAllTokens 覆盖，
+        // 这里不再重复断言 inputBorderColor 的纯函数映射（对被测组件恒真）。
         hour.assert(expectValue(FocusRingApplied, true))
-        val style = DateTimePickerStyles.resolve(NonLightColors(), NonRadius(), NonTypography())
-        assertEquals(
-            style.focusColor,
-            NonFocusState().apply { onFocusChanged(true) }.inputBorderColor(style),
-        )
     }
 
     @Test
@@ -262,8 +348,12 @@ class DateTimePickerTest {
                     style.focusColor,
                 )
             assertTrue(tokens.containsAll(used), "DateTimePicker 出现非令牌颜色：$used")
+            // 精确取值断言：每个字段指到指定令牌，换错令牌立刻红（全集包含守卫会空转）。
             assertEquals(palette.fgMuted.toComposeColor(), style.labelText)
+            assertEquals(palette.border.toComposeColor(), style.divider)
             assertEquals(palette.surface.toComposeColor(), style.fieldContainer)
+            assertEquals(palette.fg.toComposeColor(), style.fieldText)
+            assertEquals(palette.fgSubtle.toComposeColor(), style.placeholder)
             assertEquals(palette.borderStrong.toComposeColor(), style.border)
             assertEquals(palette.accent.toComposeColor(), style.focusColor)
         }

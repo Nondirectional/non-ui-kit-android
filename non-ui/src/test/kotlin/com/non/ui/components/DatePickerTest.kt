@@ -7,7 +7,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsEqualTo
@@ -25,9 +27,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.non.ui.testutil.NonTestPalette
+import com.non.ui.testutil.hasNoStateDescription
 import com.non.ui.testutil.toComposeColorSet
 import com.non.ui.theme.LocalNonColors
 import com.non.ui.theme.NonTheme
@@ -97,6 +103,13 @@ class DatePickerTest {
             "周一起始下 8 月 1 日（周六）应落在第 6 列：day=${center(first)} col6=${center(sixth)}",
         )
         assertTrue(center(first) > center(firstCol) + 100.dp, "8 月 1 日不应落在首列（周日起始会红）")
+        // 渲染直连：表头文字「六」必须与 8 月 1 日同列。只改 WEEKDAY_LABELS 常量或
+        // 列序号 tag 而不把周六真画到第 6 列，这条会红；周头文字清了语义，走未合并树。
+        val saturday = rule.onNodeWithText("六", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue(
+            abs(center(saturday).value - center(first).value) < 2f,
+            "表头「六」应与 8 月 1 日同列：weekday=${center(saturday)} day=${center(first)}",
+        )
     }
 
     @Test
@@ -243,6 +256,8 @@ class DatePickerTest {
                 weekdays = listOf("甲", "乙", "丙", "丁", "戊", "己", "庚"),
             )
         setPicker(value = "2026-08-19", labels = labels)
+        // 有值时触发器显示值而不是 placeholder；「placeholder 被覆盖后根本不渲染」
+        // 是恒真式，真正的契约另见 emptyStartShowsOverriddenPlaceholder。
         rule.onNodeWithText("选个日子").assertDoesNotExist()
         rule.onNodeWithText("2026-08-19").performClick()
         rule.onNodeWithText("清空").assertExists()
@@ -255,22 +270,74 @@ class DatePickerTest {
     }
 
     @Test
-    fun dayCellsExposeReadableSemantics() {
-        val today = checkNotNull(parseDateInput(todayInput()))
+    fun emptyStartShowsOverriddenPlaceholder() {
+        val labels = DatePickerLabels(placeholder = "选个日子")
+        setPicker(value = "", labels = labels)
+        // 空值起步必须真的渲染覆盖后的 placeholder（忽略 labels 字段这条会红）。
+        rule.onNodeWithText("选个日子").assertIsDisplayed()
+    }
+
+    @Test
+    fun showTodayFalseHidesTodayButton() {
         rule.setContent {
             NonTheme(mode = NonThemeMode.Light) {
                 CalendarPanel(
-                    value = todayInput(),
+                    value = "2026-08-19",
                     onPick = {},
-                    initialMonth = CalendarMonth(today.y, today.m),
+                    onClear = null,
+                    showToday = false,
+                    initialMonth = CalendarMonth(2026, 8),
                 )
             }
         }
-        val cell = rule.onNodeWithContentDescription("${today.y}年${today.m}月${today.d}日")
+        rule.onNodeWithText("今天").assertDoesNotExist()
+        rule.onNodeWithText("清除").assertDoesNotExist()
+    }
+
+    @Test
+    fun dayCellsExposeReadableSemantics() {
+        rule.setContent {
+            NonTheme(mode = NonThemeMode.Light) {
+                CalendarPanel(
+                    value = "2026-01-20",
+                    onPick = {},
+                    initialMonth = CalendarMonth(2026, 1),
+                )
+            }
+        }
+        // initialMonth 必须生效（传当前月、忽略该参数也会绿，换成固定月才能锁死）。
+        rule.onNodeWithText("2026年1月").assertIsDisplayed()
+        val cell = rule.onNodeWithContentDescription("2026年1月20日")
         cell.assertIsSelected()
-        cell.assert(hasStateDescription("今天，已选中"))
-        val other = rule.onNodeWithContentDescription("${today.y}年${today.m}月1日")
-        other.assert(hasStateDescription(""))
+        cell.assert(hasStateDescription("已选中"))
+        val other = rule.onNodeWithContentDescription("2026年1月1日")
+        // 非今天非选中不设置 StateDescription（属性不存在），而不是写入空串。
+        other.assert(hasNoStateDescription())
+    }
+
+    @Test
+    fun todayAndSelectedStateDescriptionIsJoined() {
+        // 「今天 + 已选中」同时成立时按「先今天后选中」拼接（另一面契约）。
+        rule.setContent {
+            NonTheme(mode = NonThemeMode.Light) {
+                CalendarPanel(value = todayInput(), onPick = {})
+            }
+        }
+        val today = checkNotNull(parseDateInput(todayInput()))
+        rule
+            .onNodeWithContentDescription("${today.y}年${today.m}月${today.d}日")
+            .assert(hasStateDescription("今天，已选中"))
+    }
+
+    @Test
+    fun weekdayHeaderUsesDedicatedStyle() {
+        setPicker(value = "2026-08-19")
+        open("2026-08-19")
+        assertEquals(
+            12.sp,
+            rule.onNodeWithText("一", useUnmergedTree = true).textStyle().fontSize,
+            "周头走专用 weekdayTextStyle（text-xs = 12sp），不再复用 footerTextStyle",
+        )
     }
 
     @Test
@@ -320,11 +387,16 @@ class DatePickerTest {
                     style.footerText,
                 )
             assertTrue(tokens.containsAll(used), "CalendarPanel 出现非令牌颜色：$used")
-            // 精确取值断言：防止把多个字段都指向同一令牌时"全集包含"守卫空转。
+            // 精确取值断言：每个字段指到指定令牌，换错令牌立刻红（全集包含守卫会空转）。
             assertEquals(palette.fg.toComposeColor(), style.headerText)
+            assertEquals(palette.fgMuted.toComposeColor(), style.navTint)
+            assertEquals(palette.fgMuted.toComposeColor(), style.weekdayText)
+            assertEquals(palette.fg.toComposeColor(), style.dayText)
             assertEquals(palette.accent.toComposeColor(), style.selectedContainer)
             assertEquals(palette.accentFg.toComposeColor(), style.selectedText)
+            assertEquals(palette.accent.toComposeColor(), style.todayAccent)
             assertEquals(palette.border.toComposeColor(), style.divider)
+            assertEquals(palette.fgMuted.toComposeColor(), style.footerText)
         }
     }
 
@@ -371,6 +443,14 @@ class DatePickerTest {
             .onNode(SemanticsMatcher.keyIsDefined(CalendarPanelStyleKey))
             .fetchSemanticsNode()
             .config[CalendarPanelStyleKey]
+
+    /** 从语义树的文字布局结果里取出实际生效的 TextStyle（断言字号的唯一途径）。 */
+    private fun SemanticsNodeInteraction.textStyle(): TextStyle {
+        val layouts = mutableListOf<TextLayoutResult>()
+        val action = fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action
+        checkNotNull(action) { "文本节点缺少 GetTextLayoutResult 语义动作" }.invoke(layouts)
+        return layouts.first().layoutInput.style
+    }
 
     private fun open(triggerText: String = "选择日期") {
         rule.onNodeWithText(triggerText).performClick()
